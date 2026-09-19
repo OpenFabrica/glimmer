@@ -45,6 +45,9 @@ pub enum CliError {
     Replay(#[from] crate::replay::ReplayError),
 
     #[error(transparent)]
+    Continue(#[from] crate::continuation::ContinueError),
+
+    #[error(transparent)]
     Eval(#[from] crate::eval::EvalError),
 
     #[error(transparent)]

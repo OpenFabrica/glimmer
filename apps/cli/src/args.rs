@@ -139,6 +139,15 @@ pub struct Args {
     #[arg(long)]
     pub eval_save: Option<PathBuf>,
 
+    /// 续写评测：读输入日志，在每次上屏之后按上文猜接下来要打的字（一次 3 条），与用户真正接着打的比，
+    /// 报第一条 / 前三条命中率、打扰率、省键数。按天留出；只输出汇总数字。云端那一档要花钱，给了 `--predict` 才跑
+    #[arg(long)]
+    pub eval_continue: Option<PathBuf>,
+
+    /// 续写评测里云端那一档抽多少个预测点（每个点一次请求）
+    #[arg(long, default_value_t = 300)]
+    pub continue_sample: usize,
+
     /// 直接查询这些拼音后退出；不给则进入交互模式
     pub inputs: Vec<String>,
 }

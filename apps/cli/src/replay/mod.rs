@@ -14,9 +14,9 @@ use std::path::Path;
 
 use glimmer_core::{Engine, InputLogEntry, InputSource};
 
+pub(crate) use line::Line;
 pub use report::Report;
 
-use line::Line;
 use scheme::SchemeSwitcher;
 use tally::Tally;
 

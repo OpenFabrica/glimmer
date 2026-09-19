@@ -4,6 +4,7 @@
 //! 不依赖任何平台 API，是 Core 的第一个「壳」。
 
 mod args;
+mod continuation;
 mod display;
 mod error;
 mod eval;
@@ -39,6 +40,12 @@ fn run() -> Result<(), CliError> {
     let args = Args::parse();
     let _log_guard = logging::init()?;
 
+    // 续写评测不用引擎：只读日志，加几个语言模型
+    if let Some(path) = &args.eval_continue {
+        let report = continuation::run(path, continuation::Setup::from_args(&args)?)?;
+        print!("{report}");
+        return Ok(());
+    }
     let started = Instant::now();
     let mut engine = build_engine(&args)?;
     tracing::info!(total_ms = started.elapsed().as_millis(), "Engine 就绪");

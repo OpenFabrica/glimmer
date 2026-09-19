@@ -322,6 +322,7 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
 - 上下文只来自应用（IMK `attributedSubstringFromRange:`）；终端、微信这类给不出的就只靠拼音。
   **本地输入历史不当上下文**：它是跨应用拼起来的碎片，用它联想出来的全是噪音。
   上屏之后不联想：没有拼音约束的下文联想每次上屏多发一次请求，纯靠猜，已删除。
+  2026-09-19 用冻结日志量过「一次给 3 条让用户选」的版本：云端前三条命中 15.7%、打扰率 84.3%，本地更低，不过门槛，维持不做（[notes/continuation-eval.md](../notes/continuation-eval.md)）。
 - 联想不限语言：模型按光标附近文本的语言续写。
 - **问字模式**（`?` 开头）复用同一条通道：`PredictionRequest.kind = Question`，只带问题拼音（不带应用上下文、不要整句），
   `glimmer-predict` 按 kind 换系统提示，回复是 `answers`（字 / 短答案 + 带声调读音，放 `CloudWord.reading`）；

@@ -92,6 +92,9 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
 - 问字键（缺省 `u`）开头是问字模式（`PredictionKind::Question`，答案带读音、不校验拼音），`?` 开头要 `ModeKeys::question_mark` 开着才算（配置 `[shortcut] question_mark`，缺省关，壳用 `Engine::takes_question_mark` 决定空缓冲区的 `?` 是入口还是标点）；`PredictionKind::Translate` 是壳里快捷键触发的「翻译选中文字」
   （双向：汉字为主译成学习语言，外文译回中文，`prediction::translation_target`），译文走结果的 `sentence`。
 
+- `CloudContinuer`（`continuation/`）：无拼音续写，只给光标前文、一次要几条，同步调用、一次一个请求。只有 `glimmer-cli --eval-continue --predict` 在用，
+  输入法不走它（上屏后不联想是产品决定，尺子与结论见 `docs/notes/continuation-eval.md`）。
+
 ## crates/glimmer-update
 
 - 应用内检查更新，平台无关：`check_blocking` / `UpdateCheck`（线程 + 通道）拉 `[update] feed_url`（缺省 GitHub latest Release 的 `releases.json`，
@@ -119,6 +122,9 @@ Engine 侧在 `engine/rescoring/`：接了打分器就取 Viterbi 前 `RESCORE_P
 异步的（`with_async_sentence_scorer`，后台线程 `RescoreWorker`）查询不等模型：缺分的记下来，壳停键后 `request_rescoring`、`poll_rescoring` 到了再 `query` 一次。
 前文优先用壳给的应用光标前文（`set_rescoring_context`），没有用本会话最近 64 个上屏字符。CLI `--neural <导出目录>`（`--neural-weight` / `--neural-context` / `--neural-async`）。
 
+`CharScorer::continuations(前文, 条数, 最多几字)`（`continuation.rs`）是无拼音续写：头两个字束搜索（束宽 8）取互不相同的两字开头，之后各自贪心到行尾或字数上限；
+只有续写评测在用，`Vocab::decode` 是给它加的。
+
 ## crates/glimmer-lm
 
 `BigramModel`，Core `sentence::LanguageModel` trait 的实现，从 `data/generated/lm.qj`（或 `lm-unigram.tsv` / `lm-bigram.tsv`）加载
@@ -126,6 +132,7 @@ Engine 侧在 `engine/rescoring/`：接了打分器就取 Viterbi 前 `RESCORE_P
 `cargo run --release -p glimmer-dict-convert -- bigram --phrases assets/lexicon/phrases.tsv --phrases assets/lexicon/domain_words.tsv --phrases assets/lexicon/common_words.tsv --brand assets/lexicon/brand.tsv --brand assets/lexicon/mixed_words.tsv data/corpus/*.txt` 生成；语料在 `data/corpus/`（gitignore）。
 短语层不当 token 统计（分词时摘掉、统计完按成分合成一元 / 二元，短语得分等于原来两个词的路径，见 `bigram.rs` 模块注释），品牌词按给定次数写进一元与句首二元。
 `unigrams()` / `bigrams()` 按编号顺序导出全部计数，`dict-convert supplement` 用它在已有 `lm.qj` 上补词。
+`successors(前词)` 列一个词的全部后继与计数，续写评测的 bigram 基线用。
 
 ## crates/glimmer-platform
 
@@ -175,6 +182,11 @@ Engine 侧在 `engine/rescoring/`：接了打分器就取 Viterbi 前 `RESCORE_P
 - `--eval-text <文本>...` 整句评测：把用户自己写的中文文本按标点切句、按词库读音转成全拼，冷启动喂给引擎看整句能不能还原原句
   （首选命中率 / 字准确率 / 查询耗时；不依赖日志里当时选了什么，给整句排序与语言模型的改动当尺子），`--eval-save` 冻结成 `句子\t拼音\t上文` 三列文件，
   之后直接 `--eval-text` 它保证比的是同一份句子（本机的在 `data/eval/sentences.tsv`）。排序、整句、纠错的改动先跑它们再合。
+
+- `--eval-continue <input-log.jsonl>` 续写评测（`continuation/`）：不装引擎，从日志拼文本流，每次上屏之后（同段上文 ≥ 8 个汉字）让几种办法各给 3 条续写，
+  与用户真正接着打的 12 个字比，报第一条 / 前三条命中率、打扰率、省键数，按上文长度与应用分桶；按天留出（前 80% 的天给个人表学）。
+  办法：个人 n-gram + 静态 bigram（`data/generated/lm.qj`）、本地字级模型（`--neural`，缺省 `data/model`）、云端（给了 `--predict` 才跑，`--continue-sample N` 抽点，缺省 300，打印请求数）。
+  只输出汇总数字。口径、门槛在 `docs/plan/model-eval.md`，数字在 `docs/notes/continuation-eval.md`。
 
 ## apps/macos
 

@@ -11,8 +11,9 @@ use crate::{CharLm, ModelConfig, NeuralError, Vocab, find_model, qjm};
 
 /// 加载好的模型 + 字表：给「前文 + 候选」打分。
 pub struct CharScorer {
-    model: CharLm,
-    vocab: Vocab,
+    pub(crate) model: CharLm,
+
+    pub(crate) vocab: Vocab,
 
     /// `.qjm` 的 `META`（名称 / 许可证 / 署名）；三件套目录没有。
     metadata: Option<Metadata>,

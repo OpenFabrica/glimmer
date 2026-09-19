@@ -258,6 +258,22 @@ impl BigramModel {
             })
     }
 
+    /// `previous` 的全部后继：(后词, 二元计数)，按后词编号升序；`previous` 不在模型里就是空的。
+    /// 续写评测（`glimmer-cli --eval-continue`）拿它找「这个词后面最常跟什么」，整句转换不走这里。
+    pub fn successors<'a>(&'a self, previous: &str) -> impl Iterator<Item = (&'a str, u32)> + 'a {
+        let range = self.word_id(previous).and_then(|id| {
+            let start = *self.offsets.get(id as usize)? as usize;
+            let end = *self.offsets.get(id as usize + 1)? as usize;
+            Some(start..end)
+        });
+        self.successors[range.unwrap_or(0..0)].iter().map(|s| {
+            (
+                word_text(&self.words, &self.entries[s.word as usize]),
+                s.count,
+            )
+        })
+    }
+
     /// `.qj` 里的来历；TSV 解析的返回 `None`。
     pub fn metadata(&self) -> Option<&Metadata> {
         self.metadata.as_ref()
@@ -346,6 +362,16 @@ mod tests {
         let alone = model.log_prob(Some("火星"), "想").unwrap();
         assert!((alone - (30.0_f64 / 101.0).ln()).abs() < 1e-9);
         assert_eq!(model.log_prob(Some("我"), "火星"), None);
+    }
+
+    #[test]
+    fn successors_list_what_follows_a_word() {
+        let model = BigramModel::parse(UNIGRAM, BIGRAM).unwrap();
+        let mut after: Vec<_> = model.successors("我").collect();
+        after.sort_unstable();
+        assert_eq!(after, [("想", 25), ("翔", 1)]);
+        assert_eq!(model.successors("去").count(), 0);
+        assert_eq!(model.successors("火星").count(), 0);
     }
 
     #[test]

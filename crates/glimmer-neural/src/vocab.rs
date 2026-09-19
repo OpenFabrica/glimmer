@@ -22,6 +22,9 @@ pub struct Vocab {
     /// 字符 → token。
     index: HashMap<char, u32>,
 
+    /// token → 字符，下标即 token；特殊 token 为 `None`。
+    chars: Vec<Option<char>>,
+
     /// token 数。
     size: usize,
 }
@@ -42,6 +45,7 @@ impl Vocab {
             source,
         })?;
         let mut index = HashMap::with_capacity(file.tokens.len());
+        let mut reverse = vec![None; file.tokens.len()];
         for (i, token) in file.tokens.iter().enumerate().skip(3) {
             let mut chars = token.chars();
             let (Some(ch), None) = (chars.next(), chars.next()) else {
@@ -50,9 +54,11 @@ impl Vocab {
                 ));
             };
             index.insert(ch, i as u32);
+            reverse[i] = Some(ch);
         }
         Ok(Self {
             index,
+            chars: reverse,
             size: file.tokens.len(),
         })
     }
@@ -70,5 +76,27 @@ impl Vocab {
         text.chars()
             .map(|c| self.index.get(&c).copied().unwrap_or(UNK))
             .collect()
+    }
+
+    /// 把 token 还原成文字；特殊 token 与越界的编号跳过。续写（[`crate::CharScorer::continuations`]）用。
+    pub fn decode(&self, ids: &[u32]) -> String {
+        ids.iter()
+            .filter_map(|&id| self.chars.get(id as usize).copied().flatten())
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decode_reverses_encode_and_skips_special_tokens() {
+        let json = r#"{"tokens":["<pad>","<unk>","<eos>","我","们"]}"#;
+        let vocab = Vocab::from_json(json, Path::new("vocab.json")).unwrap();
+        let ids = vocab.encode("我们好");
+        assert_eq!(ids, [3, 4, UNK]);
+        assert_eq!(vocab.decode(&ids), "我们");
+        assert_eq!(vocab.decode(&[EOS, 4, 99]), "们");
     }
 }

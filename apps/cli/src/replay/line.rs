@@ -4,9 +4,8 @@ use serde::Deserialize;
 /// 日志文件里的一行：时间戳 + 条目。与 `glimmer-learning` 写出的格式对应。
 #[derive(Debug, Deserialize)]
 pub struct Line {
-    /// 本机时间戳，回放不用。
+    /// 本机时间戳（RFC 3339）；回放不用，续写评测拿前 10 位当日期按天留出。
     #[serde(default)]
-    #[allow(dead_code)]
     pub t: String,
 
     #[serde(flatten)]
