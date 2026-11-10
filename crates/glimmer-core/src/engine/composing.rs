@@ -414,6 +414,7 @@ impl Engine {
             self.learner.record_raw(&scope);
             // 缓存里还是「要纠」，清掉让下次重算
             *self.correction_cache.borrow_mut() = None;
+            *self.sticky_repairs.borrow_mut() = None;
         }
         // 五笔的空码（`xxxx` 回车 / 空格）原样上屏：与拼音一样把原码记一笔
         if !self.english_mode

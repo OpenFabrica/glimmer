@@ -65,7 +65,7 @@ pub use vocabulary::{
 
 use crate::candidate::{Candidate, Language};
 use crate::composition::Composition;
-use crate::correction::{Correction, TypoCosts};
+use crate::correction::{Correction, StickyRepairs, TypoCosts};
 use crate::emoji::EmojiTable;
 use crate::english;
 use crate::fuzzy::FuzzyRules;
@@ -273,6 +273,10 @@ pub struct Engine {
     /// 上一次算过的拼写纠正：(作用域, 结果)。query 算一次，commit / take_raw 复用，别再跑一遍变体枚举。
     correction_cache: std::cell::RefCell<Option<(String, Option<Correction>)>>,
 
+    /// 长串局部修复上一键选出的那几处编辑：接着敲、断点没动时复用（见 [`StickyRepairs`]）。
+    /// 与 `correction_cache` 一起清：修复是按当时的词库与个人数据挑的。
+    sticky_repairs: std::cell::RefCell<Option<StickyRepairs>>,
+
     /// 整句转换的格子候选缓存：跨按键复用，学习数据一变就清（见 [`Self::forget_span_cache`]）。
     span_cache: std::cell::RefCell<sentence::SpanCache>,
 
@@ -467,6 +471,7 @@ impl Engine {
             typo_costs: TypoCosts::DEFAULT,
             neural_context: RESCORE_CONTEXT_CHARS,
             correction_cache: std::cell::RefCell::new(None),
+            sticky_repairs: std::cell::RefCell::new(None),
             span_cache: std::cell::RefCell::new(sentence::SpanCache::default()),
             preferred_segmentations: std::cell::RefCell::new(Vec::new()),
             recent_commits: Vec::new(),

@@ -26,6 +26,7 @@ impl Engine {
     pub fn set_shuangpin(&mut self, scheme: Option<Scheme>) {
         self.shuangpin = scheme;
         *self.correction_cache.borrow_mut() = None;
+        *self.sticky_repairs.borrow_mut() = None;
     }
 
     /// 设五笔方案，`None` 回到不用形码。缓冲区里的键换了含义：纠错缓存、格子缓存、待自动上屏的候选一并清掉。
@@ -35,6 +36,7 @@ impl Engine {
         self.pending_auto_commit = None;
         self.deferred_key = None;
         *self.correction_cache.borrow_mut() = None;
+        *self.sticky_repairs.borrow_mut() = None;
         self.forget_span_cache();
     }
 
@@ -68,6 +70,7 @@ impl Engine {
         self.pending_auto_commit = None;
         self.deferred_key = None;
         *self.correction_cache.borrow_mut() = None;
+        *self.sticky_repairs.borrow_mut() = None;
         self.forget_span_cache();
     }
 
@@ -306,6 +309,7 @@ impl Engine {
     pub fn set_typo_costs(&mut self, costs: TypoCosts) {
         self.typo_costs = costs;
         *self.correction_cache.borrow_mut() = None;
+        *self.sticky_repairs.borrow_mut() = None;
         self.forget_span_cache();
     }
 

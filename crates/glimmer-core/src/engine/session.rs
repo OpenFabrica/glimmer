@@ -86,6 +86,7 @@ impl Engine {
         std::mem::swap(&mut self.english_context, &mut session.english_context);
         self.forget_span_cache();
         *self.correction_cache.borrow_mut() = None;
+        *self.sticky_repairs.borrow_mut() = None;
         *self.last_query.borrow_mut() = None;
     }
 }
@@ -134,6 +135,7 @@ impl Engine {
         self.last_question_guess.clear();
         *self.neural_cache.borrow_mut() = super::rescoring::NeuralCache::default();
         *self.correction_cache.borrow_mut() = None;
+        *self.sticky_repairs.borrow_mut() = None;
         *self.last_query.borrow_mut() = None;
         self.forget_span_cache();
         self.traditional_map.borrow_mut().clear();

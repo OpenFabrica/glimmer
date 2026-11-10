@@ -45,7 +45,7 @@ impl Engine {
         }
         // 不像话的拼音试全部一处编辑；末尾单字母的只试相邻换位（`mingtain` → `mingtian`），其余合法拼音不碰
         let candidates = if local {
-            self.shortlist_local_corrections(correction::local_candidates(scope))
+            self.local_repairs(scope)
         } else if correction::unlikely_pinyin(segmentations.first(), tail) {
             correction::candidates(scope)
         } else if correction::trailing_single_letter(segmentations.first()) {
@@ -109,6 +109,23 @@ impl Engine {
         }
         tracing::debug!(original = %found.original, corrected = %found.corrected, score, raw = raw_score, "拼写纠正");
         Some(found)
+    }
+
+    /// 长串的局部修复候选。接着上一键往下敲、断点没动时沿用上一键选出的那几处（只把新敲的字母接上再验一遍）；
+    /// 否则在断点附近枚举一处编辑并初筛，再把选中的记下来给后面的键用。
+    fn local_repairs(&self, scope: &str) -> Vec<Correction> {
+        let reused = self
+            .sticky_repairs
+            .borrow()
+            .as_ref()
+            .and_then(|sticky| sticky.extend_to(scope));
+        if let Some(reused) = reused {
+            return reused;
+        }
+        let shortlisted = self.shortlist_local_corrections(correction::local_candidates(scope));
+        *self.sticky_repairs.borrow_mut() =
+            correction::StickyRepairs::remember(scope, &shortlisted);
+        shortlisted
     }
 
     /// 先用现有词图和静态 / 个人概率筛长串，只给前三个修复运行完整神经重排。

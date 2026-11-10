@@ -175,6 +175,7 @@ impl Engine {
         if !forgotten.is_nothing() {
             self.forget_span_cache();
             *self.correction_cache.borrow_mut() = None;
+            *self.sticky_repairs.borrow_mut() = None;
             if self.chain.mentions(&candidate.text) {
                 self.chain.reset();
             }

@@ -16,12 +16,14 @@ mod local;
 #[cfg(test)]
 mod local_tests;
 mod result;
+mod sticky;
 pub mod typo;
 
 pub use costs::TypoCosts;
 pub use edit::{Edit, variants};
 pub use local::{MAX_LOCAL_LETTERS, local_candidates, locally_eligible};
 pub use result::Correction;
+pub use sticky::StickyRepairs;
 pub use typo::TypoKind;
 
 use crate::parser::{self, Segmentation};
