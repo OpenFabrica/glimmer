@@ -124,9 +124,8 @@ define_class!(
                     h.dismiss_next_word("activateServer");
                     h.active_controller = Some(me);
                     h.active_client = client;
-                    h.engine.set_application(bundle);
-                    // 换了应用：`[apps] english_candidates_off` 里的应用英文辅助不生效，「英 / 英+」跟着它
-                    h.sync_english_assist_indicator();
+                    // 换了应用：`[apps]` 里按应用走的开关（英文辅助、云端）与菜单栏标识跟着它
+                    h.set_application(bundle);
                     h.refresh_text_replacements();
                     h.reload_config_if_changed();
                     h.indicator.activate();
@@ -738,8 +737,7 @@ impl GlimmerInputController {
         host::with(|h| {
             h.latency.add(Stage::Read, started.elapsed());
             if h.engine.application() != app.as_deref() {
-                h.engine.set_application(app);
-                h.sync_english_assist_indicator();
+                h.set_application(app);
                 h.indicator.update();
             }
         });

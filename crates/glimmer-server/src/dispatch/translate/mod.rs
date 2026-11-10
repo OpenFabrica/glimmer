@@ -45,9 +45,13 @@ impl Router {
             tracing::info!("翻译选中文字：没有可读的选区（或云服务已关）");
             return empty;
         }
+        // 私密输入框、`[apps] cloud_off` 里的应用不发：不进评审态，否则窗口会一直挂着「翻译中…」
+        if self.engine.request_translation(text).is_none() {
+            tracing::info!("翻译选中文字：这里不发云端（私密输入或应用在 cloud_off 名单里）");
+            return empty;
+        }
         self.last_rect = Some(rect);
         self.translation = Some(Translation { result: None });
-        self.engine.request_translation(text);
         tracing::debug!(chars = text.chars().count(), "翻译选中文字：已发翻译请求");
         let frame = self.current_frame();
         self.reconcile_candidates(&frame);

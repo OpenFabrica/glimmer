@@ -114,7 +114,8 @@ impl Host {
             scheme
         };
         let label = glimmer_platform::scheme_label(shown, wubi);
-        self.indicator.set_cloud(cloud_active);
+        // 外部改了 [apps] cloud_off 也走这里：当前应用被挡着时菜单栏不带云朵
+        self.sync_cloud_block();
         self.indicator.set_scheme(label.clone());
         // 外部改了 english_candidates / [apps] 也走这里，「英 / 英+」跟着变
         self.sync_english_assist_indicator();

@@ -183,6 +183,8 @@ impl Router {
             .set_english_prediction(config.general.english_prediction);
         let previous = self.config.render_settings();
         self.config = RouterConfig::from(config);
+        // [apps] cloud_off 改了：当前应用许不许发云端跟着变
+        self.sync_cloud_block();
         let settings = self.config.render_settings();
         if settings != previous {
             self.candidates.configure(settings);

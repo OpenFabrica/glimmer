@@ -225,6 +225,9 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
 - `CloudGlossFiller`：释义兜底（Core `GlossFiller` trait，与 Predictor 分开的线程与通道，攒 1.5 秒 / 8 个词发一次，问过不再问）：
   随包释义表没有的词库词 / 云端词上屏后入队，结果壳每秒 `Engine::poll_glosses` 经 `Translator::learn` 写进 `glimmer-translate::PersonalGlossary`
   （`user-glossary-<语言>.tsv`，`LayeredTranslator` 个人表优先）；随云联想开关一起开。
+- 按应用关云端：名单在 `glimmer-platform::AppsConfig::cloud_off`，Core 只有一个开关 `Engine::set_cloud_blocked`（`engine/privacy.rs`，与私密输入分开：只挡云端，学习与日志照常）；
+  `prediction_enabled()` 的含义不变（接没接 Predictor），被挡时 `request_prediction` / `request_translation` 返回 `None`、释义兜底不入队。
+  mac 在 `Host::set_application` / `apply_config` 里算（`host/application.rs`），Server 在 `ensure_focus` 与热加载里算（`session::sync_cloud_block`）。
 - 问字键（缺省 `u`）开头是问字模式（`PredictionKind::Question`，答案带读音、不校验拼音），`?` 开头要 `ModeKeys::question_mark` 开着才算（配置 `[shortcut] question_mark`，缺省关，壳用 `Engine::takes_question_mark` 决定空缓冲区的 `?` 是入口还是标点）；`PredictionKind::Translate` 是壳里快捷键触发的「翻译选中文字」
   （双向：汉字为主译成学习语言，外文译回中文，`prediction::translation_target`），译文走结果的 `sentence`。
 

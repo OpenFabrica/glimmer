@@ -194,3 +194,54 @@ fn reporting_privacy_after_first_frame_does_not_discard_that_frame() {
     engine.set_private(false);
     assert_eq!(engine.composition().text(), "k");
 }
+
+#[test]
+fn cloud_blocked_app_sends_nothing_but_still_learns() {
+    let submitted = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let filler = MemoryFiller::default();
+    let requested = filler.requested.clone();
+    let mut engine = engine()
+        .with_learner(Box::new(CountingLearner(HashMap::new())))
+        .with_predictor(Box::new(EchoPredictor {
+            submitted: submitted.clone(),
+            replies: Vec::new(),
+            sentence: true,
+        }))
+        .with_translator(Box::new(LearningTranslator::default()))
+        .with_gloss_filler(Box::new(filler));
+    engine.set_input("kaifa");
+    let query = engine.query().unwrap();
+    let in_flight = engine
+        .request_prediction(None, &query.candidates.items)
+        .unwrap();
+    assert_eq!(submitted.borrow().len(), 1);
+
+    engine.set_cloud_blocked(true);
+    assert!(engine.is_cloud_blocked());
+    // 接着 Predictor 这件事不变，壳照常轮询；只是这个应用里一条都不发
+    assert!(engine.prediction_enabled());
+    // 切进来之前发出去的那条作废：序号已经换了
+    assert_ne!(engine.prediction_sequence, in_flight);
+    assert_eq!(
+        engine.request_prediction(None, &query.candidates.items),
+        None
+    );
+    assert_eq!(engine.request_translation("开放"), None);
+    pick(&mut engine, "kaifa", "开放");
+    assert_eq!(submitted.borrow().len(), 1);
+    assert!(requested.lock().unwrap().is_empty());
+    // 与私密输入不同：学习照常
+    assert_eq!(engine.learner().weight("开放"), 1);
+    assert!(!engine.is_private());
+
+    engine.set_cloud_blocked(false);
+    engine.set_input("kaifa");
+    let query = engine.query().unwrap();
+    assert!(
+        engine
+            .request_prediction(None, &query.candidates.items)
+            .is_some()
+    );
+    pick(&mut engine, "kaifa", "开放");
+    assert_eq!(requested.lock().unwrap().as_slice(), ["开放"]);
+}

@@ -119,6 +119,9 @@ english_candidates_off = [
   "alacritty", "kitty", "foot", "wezterm", "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "tilix", "xfce4-terminal",
   "code", "code-oss", "codium", "code-url-handler", "cursor", "jetbrains-*", "dev.zed.zed", "sublime_text", "neovide",
 ]
+# 不发云端的应用：云联想、翻译选中文字、释义兜底在这些应用里都不发请求，本地输入与学习照常。缺省为空
+# 例：cloud_off = ["org.telegram.desktop", "1password"]
+cloud_off = []
 "#
     };
 }
@@ -136,6 +139,9 @@ english_candidates_off = [
   "com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92", "dev.zed.Zed", "com.jetbrains.*", "org.vim.MacVim", "com.sublimetext.*",
   "com.apple.dt.Xcode", "com.neovide.neovide",
 ]
+# 不发云端的应用：云联想、翻译选中文字、释义兜底在这些应用里都不发请求，本地输入与学习照常。缺省为空
+# 例：cloud_off = ["com.tencent.xinWeChat", "com.1password.*"]
+cloud_off = []
 "#
     };
 }
@@ -154,6 +160,9 @@ english_candidates_off = [
   "idea64.exe", "pycharm64.exe", "clion64.exe", "rustrover64.exe", "goland64.exe", "rider64.exe", "webstorm64.exe", "phpstorm64.exe", "datagrip64.exe",
   "devenv.exe", "sublime_text.exe", "notepad++.exe", "gvim.exe", "neovide.exe",
 ]
+# 不发云端的应用：云联想、翻译选中文字、释义兜底在这些应用里都不发请求，本地输入与学习照常。缺省为空
+# 例：cloud_off = ["WeChat.exe", "1Password.exe"]
+cloud_off = []
 "#
     };
 }

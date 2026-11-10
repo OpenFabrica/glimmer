@@ -25,9 +25,18 @@ impl Router {
             self.focused = Some(session);
             let app = self.focused_app().map(str::to_owned);
             self.engine.set_application(app);
+            self.sync_cloud_block();
             let private = self.focused_private();
             self.engine.set_private(private);
         }
+    }
+
+    /// 按 `[apps] cloud_off` 定聚焦会话所在应用许不许发云端，告诉 Engine。换焦点、换配置时调；应用没报名字按许发。
+    pub(super) fn sync_cloud_block(&mut self) {
+        let blocked = self
+            .focused_app()
+            .is_some_and(|app| self.config.apps.cloud_off(app));
+        self.engine.set_cloud_blocked(blocked);
     }
 
     /// 当前聚焦的会话在私密输入框里（Engine 不学不记不发云端）。

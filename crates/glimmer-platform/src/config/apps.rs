@@ -90,13 +90,17 @@ pub const DEFAULT_ENGLISH_CANDIDATES_OFF: &[&str] = DEFAULT_ENGLISH_CANDIDATES_O
 
 /// 配置文件 `[apps]` 分节：按应用改行为。应用的标识 macOS 上是 bundle identifier，Windows 上是宿主进程的 exe 文件名。
 ///
-/// 现在只有一项：哪些应用里英文模式不给候选（纯直通）。以后按应用定 preedit 模式等也放这里。
+/// 两项：哪些应用里英文模式不给候选（纯直通）、哪些应用里不发云端。以后按应用定 preedit 模式等也放这里。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppsConfig {
     /// 英文模式（Caps Lock）下不给候选的应用。条目是 bundle identifier（`com.jetbrains.*`）或 exe 文件名（`Code.exe`），
     /// `*` 结尾按前缀匹配。全局开关 `[general] english_candidates` 关着时这里不起作用。
     pub english_candidates_off: Vec<String>,
+
+    /// 不发云端的应用：云联想、翻译选中文字、释义兜底在这些应用里都不发请求，本地输入与学习照常。
+    /// 写法同上；缺省为空。`[predict] enabled` 关着时这里不起作用。
+    pub cloud_off: Vec<String>,
 }
 
 impl Default for AppsConfig {
@@ -110,7 +114,15 @@ impl AppsConfig {
     pub fn with_english_candidates_off(apps: &[&str]) -> Self {
         Self {
             english_candidates_off: apps.iter().map(|s| (*s).to_owned()).collect(),
+            cloud_off: Vec::new(),
         }
+    }
+
+    /// 这个应用里是不是不许发云端。`app` 不认识（应用没给）按许发。
+    pub fn cloud_off(&self, app: &str) -> bool {
+        self.cloud_off
+            .iter()
+            .any(|pattern| matches_app(pattern, app))
     }
 
     /// 这个应用里英文模式要不要关掉候选。`app` 不认识（应用没给）按不关。
@@ -219,6 +231,22 @@ mod tests {
         let apps: AppsConfig = toml::from_str("english_candidates_off = []").unwrap();
         assert!(!apps.has_english_candidates_off());
         assert!(!apps.english_candidates_off("com.apple.Terminal"));
+    }
+
+    #[test]
+    fn cloud_off_is_empty_by_default_and_matches_like_the_other_list() {
+        assert!(!AppsConfig::default().cloud_off("com.tencent.xinWeChat"));
+        let apps: AppsConfig =
+            toml::from_str(r#"cloud_off = ["com.tencent.xinWeChat", "com.1password.*"]"#).unwrap();
+        assert!(apps.cloud_off("com.tencent.xinwechat"));
+        assert!(apps.cloud_off("com.1password.1password"));
+        assert!(!apps.cloud_off("com.apple.TextEdit"));
+        assert!(!apps.cloud_off(""));
+        // 只写了 cloud_off：另一张名单仍是缺省值
+        assert_eq!(
+            apps.english_candidates_off,
+            AppsConfig::default().english_candidates_off
+        );
     }
 
     #[test]

@@ -225,6 +225,9 @@ pub struct Engine {
     /// 私密输入中（见 [`Self::set_private`]）：不学、不记、不发云端。
     private: bool,
 
+    /// 当前应用不许发云端（见 [`Self::set_cloud_blocked`]）：联想、翻译、释义兜底都不发，学习与输入日志照常。
+    cloud_blocked: bool,
+
     /// 输入日志条目的序号。
     log_sequence: u64,
 
@@ -469,6 +472,7 @@ impl Engine {
             recent_commits: Vec::new(),
             logger: input_log::MutedLogger::new(Box::new(NoInputLogger)),
             private: false,
+            cloud_blocked: false,
             log_sequence: 0,
             last_rescored: std::cell::Cell::new(false),
             retype_snapshot: None,
