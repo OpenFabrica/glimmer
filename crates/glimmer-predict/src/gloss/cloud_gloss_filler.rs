@@ -6,6 +6,7 @@ use super::worker::GlossWorker;
 use crate::chat_client::ChatClient;
 use crate::config::PredictConfig;
 use crate::error::PredictError;
+use crate::quota::RequestQuota;
 
 /// 走网络的释义兜底。构造时起一个后台线程，`request` / `poll` 都只碰通道，不阻塞。
 pub struct CloudGlossFiller {
@@ -18,11 +19,12 @@ pub struct CloudGlossFiller {
 
 impl CloudGlossFiller {
     /// 与云联想共用一份配置（接口、模型、密钥、超时）；没有密钥直接报错，壳退回 [`glimmer_core::NoGlossFiller`]。
-    pub fn new(config: &PredictConfig) -> Result<Self, PredictError> {
+    /// `quota` 是请求额度，与云联想共用一份。
+    pub fn new(config: &PredictConfig, quota: RequestQuota) -> Result<Self, PredictError> {
         let api_key = config
             .resolve_api_key()
             .ok_or_else(|| PredictError::MissingApiKey(config.api_key_env.clone()))?;
-        let client = ChatClient::new(config, api_key);
+        let client = ChatClient::new(config, api_key, quota);
         let (requests, request_rx) = mpsc::channel();
         let (response_tx, responses) = mpsc::channel();
         let worker = GlossWorker::new(request_rx, response_tx, client);

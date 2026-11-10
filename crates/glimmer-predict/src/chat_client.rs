@@ -14,6 +14,7 @@ use reqwest::header::{HeaderMap, HeaderValue};
 use crate::config::PredictConfig;
 use crate::error::PredictError;
 use crate::prompt::{self, Reply};
+use crate::quota::RequestQuota;
 
 /// 联想回复的 token 上限：几条短句足够，防止模型长篇大论。
 const MAX_TOKENS: u32 = 200;
@@ -41,10 +42,15 @@ pub struct ChatClient {
 
     /// 推理强度；`None` 表示不发这个参数。
     reasoning_effort: Option<ReasoningEffort>,
+
+    /// 请求额度：发之前先过限流，放行的记进本月计数。
+    quota: RequestQuota,
 }
 
 impl ChatClient {
-    pub fn new(config: &PredictConfig, api_key: String) -> Self {
+    /// `quota` 的每分钟上限按 `config.max_per_minute` 重设：同一份账本换了配置就按新上限算。
+    pub fn new(config: &PredictConfig, api_key: String, quota: RequestQuota) -> Self {
+        quota.set_limit(config.max_per_minute);
         let openai = OpenAIConfig::new()
             .with_api_base(config.base_url.trim_end_matches('/'))
             .with_api_key(api_key);
@@ -53,6 +59,7 @@ impl ChatClient {
             model: config.model.clone(),
             timeout: Duration::from_millis(config.timeout_ms),
             reasoning_effort: parse_reasoning_effort(&config.reasoning_effort),
+            quota,
         }
     }
 
@@ -66,6 +73,7 @@ impl ChatClient {
     }
 
     /// 一问一答：系统提示 + 用户消息，要 JSON 对象，返回正文。联想与释义兜底共用。
+    /// 这一分钟的请求数到了上限就不发，返回 [`PredictError::RateLimited`]。
     pub async fn chat(
         &self,
         system: &str,
@@ -86,6 +94,10 @@ impl ChatClient {
             args.reasoning_effort(effort);
         }
         let body = args.build()?;
+        // 所有云端请求都从这里出去，限流与计数放在这一处就不会漏
+        if !self.quota.admit() {
+            return Err(PredictError::RateLimited(self.quota.limit()));
+        }
         let response = tokio::time::timeout(self.timeout, self.client.chat().create(body))
             .await
             .map_err(|_| PredictError::Timeout(self.timeout.as_millis() as u64))??;
@@ -176,6 +188,30 @@ mod tests {
     fn session_id_is_stable_within_the_process() {
         assert_eq!(*SESSION_ID, *SESSION_ID);
         assert_eq!(SESSION_ID.len(), 36);
+    }
+
+    /// 这一分钟的额度用完后 `chat` 不碰网络就返回限流错误（地址是连不上的端口，真发了会是别的错误），也不记数。
+    #[test]
+    fn chat_stops_at_the_quota_before_touching_the_network() {
+        let config = PredictConfig {
+            base_url: "http://127.0.0.1:9".to_owned(),
+            max_per_minute: 1,
+            ..PredictConfig::default()
+        };
+        let quota = RequestQuota::in_memory();
+        let client = ChatClient::new(&config, "sk-test".to_owned(), quota.clone());
+        assert_eq!(quota.limit(), 1, "上限跟着配置走");
+        assert!(quota.admit());
+        let result = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(client.chat("系统", "用户", 8));
+        assert!(
+            matches!(result, Err(PredictError::RateLimited(1))),
+            "{result:?}"
+        );
+        assert_eq!(quota.this_month(), 1);
     }
 
     /// 真发一个请求到本地端口，看 OpenCode 客户端带了会话头、默认客户端没带。

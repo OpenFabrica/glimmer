@@ -16,4 +16,7 @@ pub enum PredictError {
 
     #[error("API returned no usable content")]
     EmptyReply,
+
+    #[error("request dropped: over the limit of {0} requests per minute")]
+    RateLimited(u32),
 }

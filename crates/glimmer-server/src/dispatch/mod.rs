@@ -24,6 +24,7 @@ use std::time::{Duration, Instant};
 use glimmer_core::{CandidateList, Engine};
 use glimmer_platform::LocalModelConfig;
 use glimmer_platform::protocol::{ClientMessage, Frame, ScreenRect, ServerMessage, SessionId};
+use glimmer_predict::RequestQuota;
 
 pub use self::candidates::{CandidateSink, NoopSink, RenderSettings};
 use self::composed::Composed;
@@ -87,6 +88,9 @@ pub struct Router {
     /// 配置热加载状态；`None` 表示不热加载。
     reload: Option<ConfigReload>,
 
+    /// 云端请求额度（限流 + 本月计数）；热加载重建联想器时沿用这一份，计数不断。
+    quota: RequestQuota,
+
     /// 候选窗口输出端；由平台壳（如 Windows Server 的自绘 UI 线程）注入。
     candidates: Box<dyn CandidateSink>,
 
@@ -144,6 +148,7 @@ impl Router {
             navigated: false,
             last_flush: Instant::now(),
             reload: None,
+            quota: RequestQuota::in_memory(),
             candidates: Box::new(NoopSink),
             status: Box::new(NoopStatusSink),
             status_mode: None,

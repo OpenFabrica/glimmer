@@ -84,6 +84,7 @@ impl Host {
                     &self.engine.vocabulary_summary(),
                     self.learning_language,
                 );
+                self.preferences.sync_cloud_usage(self.quota.this_month());
                 self.preferences.show();
             }
             MenuAction::OpenLogs => {

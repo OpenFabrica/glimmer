@@ -6,6 +6,7 @@ use glimmer_core::{Prediction, PredictionPolicy, PredictionRequest, Predictor};
 use crate::chat_client::ChatClient;
 use crate::config::PredictConfig;
 use crate::error::PredictError;
+use crate::quota::RequestQuota;
 use crate::worker::Worker;
 
 /// 走网络的联想器。构造时起一个后台线程，`submit` / `poll` 都只碰通道，不阻塞。
@@ -21,12 +22,12 @@ pub struct CloudPredictor {
 }
 
 impl CloudPredictor {
-    /// 没有密钥直接报错，让壳退回 [`glimmer_core::NoPredictor`] 并记日志。
-    pub fn new(config: &PredictConfig) -> Result<Self, PredictError> {
+    /// 没有密钥直接报错，让壳退回 [`glimmer_core::NoPredictor`] 并记日志。`quota` 是请求额度，与释义兜底共用一份。
+    pub fn new(config: &PredictConfig, quota: RequestQuota) -> Result<Self, PredictError> {
         let api_key = config
             .resolve_api_key()
             .ok_or_else(|| PredictError::MissingApiKey(config.api_key_env.clone()))?;
-        let client = ChatClient::new(config, api_key);
+        let client = ChatClient::new(config, api_key, quota);
         let (requests, request_rx) = mpsc::channel();
         let (response_tx, responses) = mpsc::channel();
         let worker = Worker::new(

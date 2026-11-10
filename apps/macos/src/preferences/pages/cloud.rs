@@ -1,4 +1,4 @@
-//! 「云服务」页：本地整句模型开关，云联想开关、云端词格数、接口地址 / 模型 / 密钥、测试连接。
+//! 「云服务」页：本地整句模型开关，云联想开关、云端词格数、接口地址 / 模型 / 密钥、测试连接、本月请求数。
 
 use glimmer_platform::Config;
 use objc2::MainThreadMarker;
@@ -8,7 +8,7 @@ use objc2_foundation::NSString;
 
 use crate::preferences::controls::{
     button, checkbox, note, row_checkbox, row_control, row_popup, secure_field, select,
-    set_checked, text_field,
+    set_checked, small_label, text_field,
 };
 use crate::preferences::layout::{Layout, PAGE_PADDING, ROW_HEIGHT};
 use crate::preferences::setting::Setting;
@@ -38,6 +38,9 @@ pub struct CloudPage {
 
     /// 「测试连接」按钮。
     test: Retained<NSButton>,
+
+    /// 本月发出去的云端请求数。
+    requests: Retained<NSTextField>,
 }
 
 impl CloudPage {
@@ -94,6 +97,8 @@ impl CloudPage {
             mtm,
             "用上面填的地址、模型、密钥发一条最小请求，结果显示在窗口底部。输入法进程看不到终端里的代理变量，走不通时先查这个。",
         );
+        let requests = small_label(mtm, "");
+        row_control(layout, mtm, "本月请求", &requests);
         Self {
             local_model,
             enabled,
@@ -102,7 +107,14 @@ impl CloudPage {
             model,
             api_key,
             test,
+            requests,
         }
+    }
+
+    /// 刷新本月请求数。打开窗口时调（数字随时在变，不跟配置一起同步）。
+    pub fn show_requests(&self, count: u64) {
+        self.requests
+            .setStringValue(&NSString::from_str(&format!("{count} 次")));
     }
 
     /// `key_present` 是密钥已经有了（环境或配置里）；密钥框永远不回显值，只换占位文字。

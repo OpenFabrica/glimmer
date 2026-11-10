@@ -225,6 +225,11 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
 - `CloudGlossFiller`：释义兜底（Core `GlossFiller` trait，与 Predictor 分开的线程与通道，攒 1.5 秒 / 8 个词发一次，问过不再问）：
   随包释义表没有的词库词 / 云端词上屏后入队，结果壳每秒 `Engine::poll_glosses` 经 `Translator::learn` 写进 `glimmer-translate::PersonalGlossary`
   （`user-glossary-<语言>.tsv`，`LayeredTranslator` 个人表优先）；随云联想开关一起开。
+- `RequestQuota`（`quota/`）：请求额度，联想线程、释义兜底线程与壳的界面共用一份（克隆的句柄指向同一个带锁的 `Ledger`）。闸在 `ChatClient::chat`——所有云端请求的唯一出口：
+  一分钟滑动窗口内放行数到 `[predict] max_per_minute`（缺省 60，0 不限）就返回 `PredictError::RateLimited`，不发；放行的记进当月计数并当场原子写 `cloud-usage.tsv`
+  （一行 `月份<TAB>次数`，本机时区）。被限流挡下的释义词从「问过」里拿掉，下次上屏还能再问。「测试连接」用 `RequestQuota::in_memory()`，不计数。
+  壳在启动时开一份（mac `Host.quota`，Server `assembly::request_quota` → `Router::set_request_quota`），重建联想器时沿用——同一个文件开两份账本会互相覆盖计数；
+  Windows 设置程序是另一个进程，用 `RequestQuota::read_this_month` 只读。
 - 按应用关云端：名单在 `glimmer-platform::AppsConfig::cloud_off`，Core 只有一个开关 `Engine::set_cloud_blocked`（`engine/privacy.rs`，与私密输入分开：只挡云端，学习与日志照常）；
   `prediction_enabled()` 的含义不变（接没接 Predictor），被挡时 `request_prediction` / `request_translation` 返回 `None`、释义兜底不入队。
   mac 在 `Host::set_application` / `apply_config` 里算（`host/application.rs`），Server 在 `ensure_focus` 与热加载里算（`session::sync_cloud_block`）。

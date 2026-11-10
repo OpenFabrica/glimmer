@@ -357,6 +357,8 @@ api_key_env = "GLIMMER_API_KEY"
 # 单次请求超时（毫秒）、停止敲键多久后才发请求（毫秒）
 timeout_ms = 5000
 debounce_ms = 300
+# 每分钟最多发多少个请求（联想、翻译选中文字、释义兜底合计），超出的直接不发、只用本地候选；0 表示不限
+max_per_minute = 60
 # 光标前 / 后最多发多少个字符——这是发往云端的上下文上限
 lookback = 64
 lookahead = 32

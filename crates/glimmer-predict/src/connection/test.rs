@@ -8,6 +8,7 @@ use super::report::ConnectionReport;
 use crate::chat_client::ChatClient;
 use crate::config::PredictConfig;
 use crate::error::PredictError;
+use crate::quota::RequestQuota;
 
 /// 系统提示：告诉模型这只是探活。
 const SYSTEM_PROMPT: &str = "你是输入法的连通性测试。";
@@ -30,7 +31,7 @@ impl ConnectionTest {
         let api_key = config
             .resolve_api_key()
             .ok_or_else(|| PredictError::MissingApiKey(config.api_key_env.clone()))?;
-        let client = ChatClient::new(config, api_key);
+        let client = ChatClient::new(config, api_key, RequestQuota::in_memory());
         let model = config.model.clone();
         let (sender, result) = mpsc::channel();
         std::thread::Builder::new()

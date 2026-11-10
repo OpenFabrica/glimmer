@@ -140,7 +140,8 @@
   也可做英→中、日→中方向的种子；四六级 / 商务英语词表要先找到许可干净的来源；
   第二轮补充常用词 11,503 条没有释义，词库多字词英文释义覆盖 95.6% → 86.8%（2026-10-19），补要跑 `tools/gloss-gen`（DeepSeek，按量计费）
 - [ ] 可选复习（Phase 4）：输入统计、生词识别、词汇统计（含 CEFR / JLPT 等级分布）已做（2026-09-06）；复习容易变成打扰，先不急
-- [ ] 云联想收尾（Phase 6）：密钥进钥匙串（等签名定了再做，ad-hoc 签名每次重装都弹授权）、按应用禁用、限流与用量统计
+- [ ] 云联想收尾（Phase 6）：按应用禁用、限流与用量统计已做（2026-11-10，见 roadmap；Windows / Linux 的按应用禁用与 Windows「本月请求」待真机验）；
+  还差密钥进钥匙串（发版包签名已定，开发装机仍是 ad-hoc、每次重装都弹授权：只在 Developer ID 签名的包里用钥匙串，签名包上真机验）
 - [ ] 个人模型（Phase 7）：小 Transformer 实验（有评测门槛），见 roadmap
 - [ ] 没合的分支 `claude/glimmer-eval-continue-430d45`（2026-09-19，`glimmer-cli --eval-continue` 续写评测，结论「上屏后无拼音续写不做」）：代码与 `docs/notes/continuation-eval.md` 只在分支上，main 里连结论都没有；
   它的 worktree `.claude/worktrees/sweet-merkle-d583a6` 在仓库从 `tools/glimmer` 搬到 `openfabrica/glimmer` 后已断开。要么合，要么只把结论并进文档再删分支

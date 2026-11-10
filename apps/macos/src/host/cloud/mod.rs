@@ -158,6 +158,9 @@ pub(super) fn describe_predict_error(error: &PredictError) -> String {
         PredictError::EmptyReply => "接口通了但没有返回正文，检查模型名是否正确".to_owned(),
         PredictError::Runtime(error) => format!("起不了后台线程：{error}"),
         PredictError::Api(error) => format!("请求失败：{error}"),
+        PredictError::RateLimited(limit) => {
+            format!("这一分钟的请求已到上限（{limit} 个），稍后再试")
+        }
     }
 }
 

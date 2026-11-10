@@ -82,6 +82,10 @@ impl Worker {
                     }
                     self.reply(request.sequence, reply);
                 }
+                // 限流挡下的不算故障：打字快时每分钟都会有，别刷警告
+                Err(error @ PredictError::RateLimited(_)) => {
+                    tracing::debug!(sequence = request.sequence, %error, "联想被限流，没发");
+                }
                 Err(error) => {
                     tracing::warn!(sequence = request.sequence, %error, "联想失败");
                 }

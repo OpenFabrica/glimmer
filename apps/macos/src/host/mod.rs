@@ -39,7 +39,7 @@ use glimmer_platform::{
     Modifiers, PreeditMode, Scheme, ShortcutConfig,
 };
 use glimmer_predict::{
-    CloudGlossFiller, CloudPredictor, ConnectionTest, PredictConfig, PredictError,
+    CloudGlossFiller, CloudPredictor, ConnectionTest, PredictConfig, PredictError, RequestQuota,
 };
 use glimmer_translate::{Glossary, LayeredTranslator, LevelTable, PersonalGlossary};
 use objc2::MainThreadMarker;
@@ -101,6 +101,9 @@ pub struct Host {
 
     /// 当前 Predictor 是按哪份 `[predict]` 建的；配置没变就不重建（重建会起新线程、丢缓存）。
     applied_predict: PredictConfig,
+
+    /// 云端请求额度（限流 + 本月计数）；重建联想器时沿用这一份，「云服务」页读它显示本月用量。
+    quota: RequestQuota,
 
     /// 附加词库是按哪份 `[dictionaries]` 装的；开关变了才重新加载。
     applied_dictionaries: DictionariesConfig,
@@ -235,6 +238,9 @@ const LEARNING_FLUSH_INTERVAL: std::time::Duration = std::time::Duration::from_s
 
 /// 输入统计文件名，与学习数据同目录（按天一行，见 `glimmer-learning::UsageStats`）。
 const USAGE_FILE: &str = "usage.tsv";
+
+/// 云端请求计数文件名，与学习数据同目录（一月一行，见 `glimmer-predict::RequestQuota`）。
+const CLOUD_USAGE_FILE: &str = "cloud-usage.tsv";
 
 /// 词汇记录文件名，与学习数据同目录（一个译词一行，见 `glimmer-learning::VocabularyBook`）。
 const VOCABULARY_FILE: &str = "user-vocab.tsv";

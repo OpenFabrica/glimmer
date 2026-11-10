@@ -23,7 +23,7 @@ use glimmer_dictionary::{Dictionary, Misspellings, WordList};
 use glimmer_learning::FrequencyLearner;
 use glimmer_lm::{MixtureModel, NgramModel};
 use glimmer_platform::{Config, Scheme};
-use glimmer_predict::CloudPredictor;
+use glimmer_predict::{CloudPredictor, RequestQuota};
 use glimmer_translate::Glossary;
 
 use crate::args::Args;
@@ -390,7 +390,7 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
         engine.set_wubi(Some(scheme));
     }
     if config.predict.enabled {
-        let predictor = CloudPredictor::new(&config.predict)?;
+        let predictor = CloudPredictor::new(&config.predict, RequestQuota::in_memory())?;
         engine = engine.with_predictor(Box::new(predictor));
     }
     Ok(engine)

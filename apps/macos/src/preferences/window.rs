@@ -304,6 +304,11 @@ impl PreferencesWindow {
         );
     }
 
+    /// 刷新「云服务」页的本月请求数。打开窗口时调。
+    pub fn sync_cloud_usage(&self, requests: u64) {
+        self.cloud.show_requests(requests);
+    }
+
     /// 「关于」页显示检查更新的结果 / 下载进度；`installable` 为真时露出「下载并安装」。
     pub fn set_update(&self, text: &str, installable: bool) {
         self.about.set_update(text, installable);

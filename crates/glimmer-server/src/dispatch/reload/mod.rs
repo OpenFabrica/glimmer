@@ -12,7 +12,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use glimmer_core::{Engine, Language, NoGlossFiller, NoPredictor, NoTranslator};
 use glimmer_platform::{Config, extra_dictionaries};
-use glimmer_predict::{CloudGlossFiller, CloudPredictor, PredictConfig};
+use glimmer_predict::{CloudGlossFiller, CloudPredictor, PredictConfig, RequestQuota};
 
 pub(super) use self::state::ConfigReload;
 
@@ -28,14 +28,15 @@ fn mtime(path: &Path) -> Option<SystemTime> {
 }
 
 /// 按 `[predict]` 接云联想与释义兜底；关着或缺密钥就退回本地实现。启动与热加载共用。
-pub fn attach_cloud(engine: &mut Engine, predict: &PredictConfig) {
+/// `quota` 是请求额度，两者共用一份，热加载前后也得是同一份（否则本月计数会互相覆盖）。
+pub fn attach_cloud(engine: &mut Engine, predict: &PredictConfig, quota: &RequestQuota) {
     if !predict.enabled {
         tracing::info!("云联想未开启（[predict] enabled = false）");
         engine.set_predictor(Box::new(NoPredictor));
         engine.set_gloss_filler(Box::new(NoGlossFiller));
         return;
     }
-    match CloudPredictor::new(predict) {
+    match CloudPredictor::new(predict, quota.clone()) {
         Ok(predictor) => {
             engine.set_predictor(Box::new(predictor));
             tracing::info!(model = %predict.model, "云联想已接入");
@@ -45,7 +46,7 @@ pub fn attach_cloud(engine: &mut Engine, predict: &PredictConfig) {
             engine.set_predictor(Box::new(NoPredictor));
         }
     }
-    match CloudGlossFiller::new(predict) {
+    match CloudGlossFiller::new(predict, quota.clone()) {
         Ok(filler) => engine.set_gloss_filler(Box::new(filler)),
         Err(error) => {
             tracing::warn!(%error, "释义兜底未启用");
@@ -93,6 +94,11 @@ impl Router {
         self.reload
             .as_ref()
             .map(|reload| reload.config_path.as_path())
+    }
+
+    /// 换上落盘的请求额度（启动时接云联想用的那一份）；不调就只在内存里记。
+    pub fn set_request_quota(&mut self, quota: RequestQuota) {
+        self.quota = quota;
     }
 
     /// 开启热加载：记下路径与当前已应用的 predict / dictionaries / 学习语言；`wubi_dir` 是码表目录（换五笔版本时重开码表）。
@@ -196,7 +202,7 @@ impl Router {
             return;
         };
         if config.predict != reload.applied_predict {
-            attach_cloud(&mut self.engine, &config.predict);
+            attach_cloud(&mut self.engine, &config.predict, &self.quota);
             reload.applied_predict = config.predict.clone();
         }
         let language = assembly::learning_language(config);

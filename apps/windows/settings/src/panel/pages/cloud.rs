@@ -1,6 +1,7 @@
-//! 「云服务」页：本地整句模型开关（`[model]`）、`[predict]` 各项与「测试连接」（后台线程跑）。
+//! 「云服务」页：本地整句模型开关（`[model]`）、`[predict]` 各项与「测试连接」（后台线程跑）、本月请求数。
+//! 请求数直读 `%APPDATA%\Glimmer\cloud-usage.tsv`（Server 写），不经 Server。
 
-use glimmer_predict::{ConnectionTest, PredictConfig};
+use glimmer_predict::{ConnectionTest, PredictConfig, RequestQuota};
 use windows_reactor::*;
 
 use crate::panel::cloud_status::CloudStatus;
@@ -40,6 +41,7 @@ pub(crate) fn view(settings: &Settings, context: &mut ViewContext<Settings>) -> 
         CloudStatus::Ok(message) => message.clone(),
         CloudStatus::Failed(message) => format!("失败：{message}"),
     };
+    let requests = RequestQuota::read_this_month(&settings.data_dir().join("cloud-usage.tsv"));
     let rows = [
         field(
             "本地整句模型",
@@ -108,6 +110,7 @@ pub(crate) fn view(settings: &Settings, context: &mut ViewContext<Settings>) -> 
         note(
             "用上面填的地址、模型、密钥发一条最小请求。走不通时先查这里；Server 进程看不到终端里的代理变量。",
         ),
+        labeled("本月请求", TextBlock::new().text(format!("{requests} 次"))),
     ];
     page("云服务", StackPanel::new().spacing(16.0).children(rows))
 }

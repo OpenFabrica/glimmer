@@ -69,9 +69,11 @@ pub fn build_router(paths: &StartupPaths, config: &Config) -> Result<Router, Ser
     engine.set_translation_reading(config.general.translation_reading);
     engine.set_english_prediction(config.general.english_prediction);
     engine.log_session(paths.version, paths.platform);
-    dispatch::attach_cloud(&mut engine, &config.predict);
+    let quota = assembly::request_quota(paths.user_dir.as_deref());
+    dispatch::attach_cloud(&mut engine, &config.predict, &quota);
     let router_config = RouterConfig::from(config);
     let mut router = Router::new(engine, router_config.clone());
+    router.set_request_quota(quota);
     router.set_log_identity(paths.version, paths.platform);
     let model_path = dispatch::find_model(paths.user_dir.as_deref(), root);
     router.configure_local_model(model_path.clone(), &config.model);

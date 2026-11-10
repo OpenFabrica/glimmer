@@ -12,6 +12,7 @@ use glimmer_dictionary::{Dictionary, Misspellings, WordList};
 use glimmer_learning::{FrequencyLearner, InputLog, UsageStats, VocabularyBook};
 use glimmer_lm::NgramModel;
 use glimmer_platform::{Config, extra_dictionaries};
+use glimmer_predict::RequestQuota;
 use glimmer_translate::{Glossary, LayeredTranslator, LevelTable, PersonalGlossary};
 
 use crate::error::ServerError;
@@ -202,6 +203,17 @@ pub(crate) fn load_glossary(
         );
     }
     Ok(LayeredTranslator::new(bundled, personal))
+}
+
+/// 云端请求计数的文件名，在用户数据目录下（一月一行，见 `glimmer-predict::RequestQuota`）；设置程序直接读它显示本月用量。
+pub const CLOUD_USAGE_FILE: &str = "cloud-usage.tsv";
+
+/// 云端请求额度：有用户数据目录就把本月计数落在那里，没有只在内存里记。
+pub fn request_quota(user_dir: Option<&Path>) -> RequestQuota {
+    match user_dir {
+        Some(dir) => RequestQuota::open(dir.join(CLOUD_USAGE_FILE)),
+        None => RequestQuota::in_memory(),
+    }
 }
 
 /// 词汇记录（`user-vocab.tsv`），有等级表就按级统计。

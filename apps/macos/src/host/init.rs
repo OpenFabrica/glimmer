@@ -152,6 +152,10 @@ pub fn init(mtm: MainThreadMarker, info: &BundleInfo) -> Result<(), HostError> {
             active_client: None,
             marked_stale: false,
             applied_predict: PredictConfig::default(),
+            quota: match paths::user_data_dir() {
+                Some(dir) => RequestQuota::open(dir.join(CLOUD_USAGE_FILE)),
+                None => RequestQuota::in_memory(),
+            },
             applied_dictionaries: DictionariesConfig::default(),
             dictionary_list: Vec::new(),
             learning_language,

@@ -225,7 +225,9 @@ Core 永远不联网。第一个实现接 DeepSeek（OpenAI 兼容接口），�
 - [x] 云联想按应用禁用（2026-11-10）：`[apps] cloud_off` 名单（写法同 `english_candidates_off`，缺省空），壳换应用 / 换配置时 `Engine::set_cloud_blocked`；
   名单里的应用联想、翻译选中文字、释义兜底都不发，学习与输入日志照常（与私密输入分开），切进去时在飞的结果作废；macOS 菜单栏的 ☁︎ 在这些应用里不带。
   顺带修了 Server 翻译选中文字在私密输入框里一直挂着「翻译中…」
-- [ ] 请求量控制：按分钟限流、统计本月请求数并显示
+- [x] 请求量控制（2026-11-10）：`glimmer-predict::RequestQuota`，联想与释义兜底共用一份，闸在 `ChatClient::chat`（所有云端请求的唯一出口）；
+  `[predict] max_per_minute`（缺省 60，0 不限，一分钟滑动窗口），超出的不发（`PredictError::RateLimited`，被挡的释义词下次上屏还能再问）；
+  每月请求数记 `cloud-usage.tsv`，macOS 偏好设置与 Windows 设置程序的「云服务」页显示「本月请求」，「测试连接」不计
 
 ## Phase 7 — 个人模型
 

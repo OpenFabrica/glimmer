@@ -96,7 +96,7 @@ impl GlossWorker {
         }
     }
 
-    fn ask(&self, runtime: &tokio::runtime::Runtime, language: Language, words: Vec<String>) {
+    fn ask(&mut self, runtime: &tokio::runtime::Runtime, language: Language, words: Vec<String>) {
         if words.is_empty() {
             return;
         }
@@ -118,6 +118,13 @@ impl GlossWorker {
                     if self.responses.send(gloss).is_err() {
                         return;
                     }
+                }
+            }
+            Err(error @ PredictError::RateLimited(_)) => {
+                // 被限流挡下的词没问成：从「问过」里拿掉，下次上屏还能再问
+                tracing::debug!(language = language.code(), asked = words.len(), %error, "释义兜底被限流，没发");
+                for word in words {
+                    self.asked.remove(&(language, word));
                 }
             }
             Err(error) => {

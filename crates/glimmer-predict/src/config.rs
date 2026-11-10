@@ -26,6 +26,9 @@ pub struct PredictConfig {
     /// 防抖：停止敲键多久之后才真正发请求（毫秒）。
     pub debounce_ms: u64,
 
+    /// 每分钟最多发多少个请求（联想、翻译、释义兜底合计），超出的直接不发；0 表示不限。
+    pub max_per_minute: u32,
+
     /// 光标前最多发多少个字符。
     pub lookback: usize,
 
@@ -54,6 +57,7 @@ impl Default for PredictConfig {
             api_key_env: "GLIMMER_API_KEY".to_owned(),
             timeout_ms: 5000,
             debounce_ms: 300,
+            max_per_minute: 60,
             lookback: 64,
             lookahead: 32,
             slots: 2,
