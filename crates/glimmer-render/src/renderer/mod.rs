@@ -9,6 +9,7 @@ mod rendered;
 mod status;
 mod top_line;
 mod vertical;
+mod voice;
 
 use crate::canvas::Canvas;
 use crate::cloud::draw_cloud;

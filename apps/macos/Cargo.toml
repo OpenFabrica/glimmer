@@ -30,6 +30,8 @@ jiff.workspace = true
 tracing-subscriber.workspace = true
 dotenvy.workspace = true
 toml_edit.workspace = true
+glimmer-speech.workspace = true
+dispatch2 = "0.3.1"
 
 [lints]
 workspace = true
@@ -37,3 +39,6 @@ workspace = true
 [dev-dependencies]
 # 只给 tests/info_plist.rs 解析仓库里的 Info.plist 用，不进产物
 plist.workspace = true
+
+[build-dependencies]
+cc.workspace = true

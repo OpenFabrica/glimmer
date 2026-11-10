@@ -19,6 +19,12 @@ pub struct ShortcutsPage {
     /// 中英文切换的组合键。
     mode_switch: Retained<KeyRecorder>,
 
+    speech_enabled: Retained<NSButton>,
+
+    speech: Retained<KeyRecorder>,
+
+    speech_hold: Retained<KeyRecorder>,
+
     /// 翻页键对。
     page_keys: Retained<NSPopUpButton>,
 
@@ -61,6 +67,36 @@ impl ShortcutsPage {
             layout,
             mtm,
             "单击 Shift，或修饰键 + 字母。单击需在半秒内松开；Shift + 字母仍输入大写。切换时未完成的输入原样上屏，当前模式看菜单栏「中 / 英」。",
+        );
+        layout.end_group();
+        let speech_enabled = checkbox(mtm, "启用语音输入（实验）", Setting::SpeechEnabled, target);
+        row_checkbox(layout, &speech_enabled);
+        let speech_hold = row_recorder(
+            layout,
+            mtm,
+            "语音 · 长按模式",
+            Setting::SpeechHoldKeys,
+            false,
+            target,
+        );
+        note(layout, mtm, "按住说话，松开结束并上屏。默认 Fn。");
+        let speech = row_recorder(
+            layout,
+            mtm,
+            "语音 · 免按模式",
+            Setting::SpeechKeys,
+            false,
+            target,
+        );
+        note(
+            layout,
+            mtm,
+            "按一次开始说话，再按任意键结束并上屏；Esc 取消。默认右 Option。",
+        );
+        note(
+            layout,
+            mtm,
+            "点击按钮录制 Fn、右 Option 或修饰键 + 字母，Delete 清除。音频发送至识别服务，需要先配置本人会话。仅在微明激活时生效。",
         );
         layout.end_group();
         let page_key_titles: Vec<String> = PAGE_KEY_OPTIONS
@@ -197,6 +233,9 @@ impl ShortcutsPage {
         );
         Self {
             mode_switch,
+            speech_enabled,
+            speech,
+            speech_hold,
             page_keys,
             expression,
             question,
@@ -210,6 +249,26 @@ impl ShortcutsPage {
     }
 
     pub fn sync(&self, config: &Config) {
+        set_checked(&self.speech_enabled, config.speech.enabled);
+        for (recorder, key, valid) in [
+            (
+                &self.speech,
+                config.shortcut.speech,
+                config.shortcut.speech_keys(),
+            ),
+            (
+                &self.speech_hold,
+                config.shortcut.speech_hold,
+                config.shortcut.speech_hold_keys(),
+            ),
+        ] {
+            let label = if valid.is_some() || key == glimmer_platform::SpeechKey::Disabled {
+                key.label()
+            } else {
+                "快捷键冲突，请重新录制".to_owned()
+            };
+            recorder.show(&key.key_string(), &label);
+        }
         let mode_switch = config.shortcut.mode_switch;
         let label = if config.shortcut.mode_switch_keys().is_some() {
             mode_switch.label()

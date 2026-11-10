@@ -158,6 +158,13 @@ pub enum Setting {
     /// 「恢复默认快捷键」按钮：翻页、前缀、中英切换、译词、删候选、翻译与开关英文辅助键全部回缺省。
     ResetShortcuts,
 
+    /// 实验语音开关及两种触发模式。
+    SpeechEnabled,
+
+    SpeechKeys,
+
+    SpeechHoldKeys,
+
     /// 「导入词库…」按钮：选文件，转成 `.qj` 放进用户目录 `dicts/`。
     ImportDictionary,
 
@@ -308,6 +315,9 @@ impl Setting {
             Self::CheckUpdate => 59,
             Self::InstallUpdate => 60,
             Self::EnglishAssistKeys => 68,
+            Self::SpeechEnabled => 69,
+            Self::SpeechKeys => 70,
+            Self::SpeechHoldKeys => 71,
             Self::Fuzzy(index) => FUZZY_TAG_BASE + index as NSInteger,
             Self::DictionaryEnabled(index) => DICTIONARY_ENABLED_TAG_BASE + index as NSInteger,
             Self::DictionaryRemove(index) => DICTIONARY_REMOVE_TAG_BASE + index as NSInteger,
@@ -384,6 +394,9 @@ impl Setting {
             59 => Self::CheckUpdate,
             60 => Self::InstallUpdate,
             68 => Self::EnglishAssistKeys,
+            69 => Self::SpeechEnabled,
+            70 => Self::SpeechKeys,
+            71 => Self::SpeechHoldKeys,
             _ if tag >= DICTIONARY_REMOVE_TAG_BASE => {
                 let index = usize::try_from(tag - DICTIONARY_REMOVE_TAG_BASE).ok()?;
                 (index < MAX_DICTIONARIES).then_some(Self::DictionaryRemove(index))?
@@ -440,6 +453,9 @@ mod tests {
             Setting::TranslateSelectionKeys,
             Setting::ModeSwitchKeys,
             Setting::EnglishAssistKeys,
+            Setting::SpeechEnabled,
+            Setting::SpeechKeys,
+            Setting::SpeechHoldKeys,
             Setting::ResetShortcuts,
             Setting::ImportDictionary,
             Setting::Scheme,

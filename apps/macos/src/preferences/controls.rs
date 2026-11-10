@@ -208,6 +208,9 @@ pub(super) fn row_recorder(
     if setting == Setting::ModeSwitchKeys {
         recorder.enable_shift();
     }
+    if matches!(setting, Setting::SpeechKeys | Setting::SpeechHoldKeys) {
+        recorder.enable_speech();
+    }
     wire(&recorder, setting, target);
     let label = caption(mtm, title);
     layout.place(&label, PAGE_PADDING, LABEL_WIDTH, ROW_HEIGHT);

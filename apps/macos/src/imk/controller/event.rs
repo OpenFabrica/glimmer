@@ -14,20 +14,27 @@ const CAPS_LOCK_KEY: u16 = 57;
 impl GlimmerInputController {
     /// Shift 在松开时识别；普通按键先匹配配置快捷键，再分发命令键与文本。
     pub(super) fn dispatch_event(&self, event: &NSEvent, client: TextClient<'_>) -> bool {
+        if let Some(handled) = self.voice_event(event, client) {
+            return handled;
+        }
         if event.r#type() == NSEventType::FlagsChanged {
             let key = event.keyCode();
             let flags = event.modifierFlags();
-            let tapped = self
-                .ivars()
-                .borrow_mut()
-                .flags_changed(key, flags, event.timestamp());
+            let tapped =
+                self.ivars()
+                    .borrow_mut()
+                    .shift
+                    .flags_changed(key, flags, event.timestamp());
             let switch = host::with(|h| h.mode_switch_keys).flatten();
             // 只记 Shift 本身的按下 / 松开，真机上排查「单击没切换」靠这两行
             if matches!(key, 56 | 60) {
                 tracing::info!(key, flags = flags.0, tapped, ?switch, "Shift 事件");
             }
             if key == CAPS_LOCK_KEY {
-                host::with(|h| h.dismiss_next_word("Caps Lock"));
+                host::cancel_voice();
+                host::with(|h| {
+                    h.dismiss_next_word("Caps Lock");
+                });
             }
             if tapped && switch == Some(ModeSwitch::Shift) {
                 self.switch_mode(client);
@@ -35,12 +42,13 @@ impl GlimmerInputController {
             }
             return false;
         }
-        self.ivars().borrow_mut().cancel();
+        self.ivars().borrow_mut().shift.cancel();
         if matches!(
             event.r#type(),
             NSEventType::LeftMouseDown | NSEventType::RightMouseDown | NSEventType::OtherMouseDown
         ) {
             // 订阅 flagsChanged 后 IMK 不再提供缺省鼠标收尾；点击先结束组句，事件仍交还应用。
+            host::cancel_voice();
             host::with(|h| {
                 h.end_translation();
                 h.dismiss_next_word("鼠标");
@@ -176,6 +184,7 @@ impl GlimmerInputController {
 
     /// 两种切换方式共用收尾，未完成输入原样上屏，不丢字。
     fn switch_mode(&self, client: TextClient<'_>) {
+        host::cancel_voice();
         host::with(|h| {
             h.end_translation();
             h.dismiss_next_word("切中英");

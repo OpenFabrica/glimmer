@@ -2,6 +2,9 @@
 
 ## 总体结构
 
+macOS 另有默认关闭的实验语音路径：`voice/capture.m` 提供麦克风 PCM，`glimmer-speech::SpeechSession` 封装识别服务，`host/voice` 呈现实时行内草稿和独立语音浮层，IMK 控制器按长按 / 免按手势结束录音后自动上屏；取消时清理草稿，客户端 IPC 在 Host 借用之外执行。
+录音 SDK 留在平台层，私有网络协议留在 `glimmer-speech`；Core 的拼音、排序与学习不依赖它，其他平台的共享配置仅包含可序列化数据。证据、状态机和限制见 [豆包 ASR 实验](../notes/doubao-ime.md)。
+
 ```text
                     Glimmer Core
                          │
@@ -525,3 +528,5 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   点选 / 翻页回调里会话重画候选页会销毁当前候选对象，回调里调完会话就不再碰成员（fcitx5-rime 同样做法）。Rust 符号用 `--exclude-libs,ALL` 藏起来，免得与进程里别的库撞名。
 - **构建与测试**：`cargo build --release -p glimmer-fcitx5` 出 `libglimmer_fcitx5.a`，CMake 以 `GLIMMER_RUST_LIB` 链接、`GLIMMER_DATA_ROOT`（缺省 `/usr/lib/glimmer`）编进插件，运行时环境变量 `GLIMMER_DATA_ROOT` / `GLIMMER_ECHO=1` 可覆盖；
   `apps/linux/fcitx5/tests/docker/run.sh` 在 Ubuntu 容器里编好装到暂存目录，起 `fcitx5 --disable=all --enable=keyboard,dbus,dbusfrontend,glimmer`，用 Gio 经 `org.fcitx.Fcitx.InputContext1` 敲 `nihao` 上屏「你好」。
+
+语音浮层与候选窗共用 `glimmer-render` 位图渲染，macOS 的 `display` 仅桥接 RGBA 到 AppKit；浮层使用非激活、鼠标穿透面板，不改变输入客户端焦点。

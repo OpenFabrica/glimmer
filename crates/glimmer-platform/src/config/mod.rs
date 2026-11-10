@@ -12,6 +12,8 @@ mod modifiers;
 mod preedit_mode;
 mod scheme;
 mod shortcut;
+mod speech;
+mod speech_key;
 mod status_bar;
 mod theme_mode;
 mod wubi;
@@ -46,6 +48,8 @@ pub use modifiers::Modifiers;
 pub use preedit_mode::PreeditMode;
 pub use scheme::{Scheme, scheme_label};
 pub use shortcut::ShortcutConfig;
+pub use speech::SpeechConfig;
+pub use speech_key::SpeechKey;
 pub use status_bar::StatusBarConfig;
 pub use theme_mode::ThemeMode;
 pub use wubi::WubiConfig;
@@ -77,6 +81,9 @@ pub struct Config {
 
     /// 云联想。
     pub predict: PredictConfig,
+
+    /// 实验性云端语音识别；平台录音仅在 macOS 壳接入。
+    pub speech: SpeechConfig,
 
     /// 悬浮状态条（桌面上常驻、可拖动的中 / 英浮窗）。
     pub status_bar: StatusBarConfig,
@@ -166,6 +173,9 @@ translate_selection = "control+option+t"
 mode_switch = "shift"
 # 开关英文模式的补全、纠错、下一词预测（即 [general] 的 english_candidates）：修饰键 + 字母，不能与上面两个键相同
 english_assist = "control+shift+e"
+# 语音输入（macOS 实验，默认关闭）
+speech = "right_option"
+speech_hold = "fn"
 # 数字键配这些修饰键删掉候选：用户词（云端选过的、自动造的）整个删掉，词库里的词清掉对它的学习记录。组句中要打感叹号先把词上屏
 delete_candidate = "shift"
 "#
@@ -184,6 +194,7 @@ translation_second = "shift+ctrl"
 translate_selection = "ctrl+alt+t"
 # 开关英文模式的补全、纠错、下一词预测（即 [general] 的 english_candidates）：修饰键 + 字母，不能与翻译键相同
 english_assist = "ctrl+shift+e"
+speech = "ctrl+alt+r"
 # 数字键配这些修饰键删掉候选：用户词（云端选过的、自动造的）整个删掉，词库里的词清掉对它的学习记录。组句中要打感叹号先把词上屏
 delete_candidate = "shift"
 "#
@@ -344,6 +355,12 @@ lookahead = 32
 slots = 2
 # 组句中除了词候选还要不要整句补全（preedit 右侧，Tab 接受）
 sentence = true
+
+[speech]
+# macOS 实验语音输入；仅开启时联网录音，凭证文件由本机测试流程准备
+enabled = false
+endpoint = "wss://frontier-audio-ime-ws.doubao.com/ocean/api/v1/ws"
+auth_file = ""
 
 [status_bar]
 # 桌面上常驻、可拖动的悬浮状态条（Windows）：「中 / 英」格点一下切换模式（开着双拼时还显示方案名）、「，。」格切全角 / 半角标点、齿轮打开设置。

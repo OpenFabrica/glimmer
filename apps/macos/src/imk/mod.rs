@@ -9,6 +9,7 @@ mod mode;
 pub mod modifiers;
 pub mod secure_input;
 mod shift_tap;
+pub mod speech;
 
 use std::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -38,6 +39,7 @@ pub fn catch_panic<R>(what: &'static str, f: impl FnOnce() -> R) -> Option<R> {
 /// 善后本身再 panic 就只能放弃，至少进程还活着。
 pub fn recover_from_panic(client: Option<TextClient<'_>>) {
     let recovered = catch_unwind(AssertUnwindSafe(|| {
+        crate::host::cancel_voice();
         let pending = crate::host::with(|h| {
             let text = h.engine.composition().text().to_owned();
             h.engine.clear();

@@ -25,6 +25,7 @@ README.md 只介绍项目，所有技术内容放在这里，分四类：前三�
 | [plan/model-eval.md](plan/model-eval.md) | 模型假设与验证尺子：日志格式、各假设用什么指标与基线、英文输入与下一词预测的打字模拟（`--eval-english`）数字、已知的尺子偏差 |
 | [notes/development-lexicon.md](notes/development-lexicon.md) | AI 与开发词库扩充的覆盖盘点、独立验收、性能及交付边界 |
 | [notes/crate-notes.md](notes/crate-notes.md) | 各 crate / app / tool 的实现要点：入口类型、数据文件、常数、生成命令 |
+| [notes/doubao-ime.md](notes/doubao-ime.md) | 豆包 1010005 的文字纠错、SAMI 语音链路、私有 ASR 实测与 Glimmer 实验接入 |
 | [notes/upstream-sync.md](notes/upstream-sync.md) | 同步上游 qingjian 的步骤（整树改名再 cherry-pick）、脚本用法、每次同步跳过了什么 |
 | [notes/performance.md](notes/performance.md) | 历次性能优化：起因、定位方法、改法、数字前后对比与经验 |
 | [notes/release.md](notes/release.md) | 发版流程：CHANGELOG、标签触发的 CI 打包、产品数据包、签名公证的 Secrets、官网用的 `releases.json` |

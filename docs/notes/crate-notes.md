@@ -3,6 +3,13 @@
 CLAUDE.md 只保留目录地图与规则，每个 crate / app / tool 的实现细节收在这里：入口类型、数据文件、常数、生成命令。
 改了实现要同步改这里；与代码冲突时以代码为准。
 
+## crates/glimmer-speech
+
+实验性豆包流式 ASR：`SpeechSession` 是公开会话入口，`SpeechOptions` 只含后端地址与本机凭证文件路径，录音壳推送 16 kHz 单声道 PCM16，消费 `Connected / Partial / Final / Failed`。
+`protocol` 按 1010005 原包 serializer 编码 Protobuf，`transport` 限制连接 10 秒、录音 60 秒、停录定稿 15 秒；`Transcript` 只读第一份格式化结果，按音频时间区间替换重叠草稿：two-pass 会修订起点，不能将起点当永久片段 ID；边界相接的不同片段保留，不做文字去重。
+凭证文件不实现 Debug、不打印请求头，Unix 要求 600 权限；取消 / Drop 作废当前会话。macOS `voice/capture.m` 只做录音与格式转换，`host/voice` 与 IMK 控制器呈现行内 marked text，结束后只提交一次最终结果。`VoiceJob` 同时拥有 `voice/hud::VoiceHud`：黑色半透明、鼠标穿透的非激活面板，固定在当前输入屏幕底部，任务释放即隐藏；`AudioMeter` 从 PCM16 RMS 取实际音量，提示框由 `glimmer-render::Renderer::render_voice_hud` 出位图。所有客户端 IPC 在 Host 借用之外执行；Esc、失焦和错误清理草稿。`SpeechGesture` 区分长按（180 ms）、免按、修饰键组合、重复与释放事件；Fn / 右 Option / 组合键 / none 由 `SpeechKey` 序列化，设置「快捷键」页支持录制、冲突提示与恢复默认。旧的 `speech = "control+option+r"` 继续作为免按键。
+共享的 `[speech]` 仅定义在 `glimmer-platform`，该 crate 不依赖 ASR 网络代码；Windows / Linux 仅能读取配置，尚未接录音。协议证据、实测与复现命令见 [豆包输入法分析](doubao-ime.md)。
+
 ## crates/glimmer-dictionary
 
 词库（TSV 解析或 `.qj` mmap），键按字节序排好，查询逐音节位置二分收窄（简拼位置按音节块跳扫），
@@ -577,3 +584,19 @@ uv 脚本，语料预处理。中文那几份见上面 `glimmer-lm`；英文词�
   ```
   每个版本的完整命令（含上游文件名与 META 的许可 / 署名 / 来源 / 版本）写在 `assets/wubi/<版本>/README.md` 里，改数据时改那里。
 - `pack dict|lm|glossary`：打 `.qj`（释义表也进容器）；`--output` 改输出文件名（五笔码表打成 `wubi86.qj` / `wubi98.qj` / `wubixsj.qj`，缺省按种类 `dict.qj` / `lm.qj` / `glossary-<语言>.qj` / `model.qjm`）。
+
+### macOS 语音浮层显示桥接
+
+`apps/macos/src/display` 只负责预乘 RGBA → AppKit 图像的桥接，供候选窗与语音浮层共用；不接触语音会话、输入业务或网络。语音状态提示不受候选窗浅色 / 深色主题影响，也不重复显示转写正文。准备、录音与识别中对应不同状态文案；长按模式提示使用配置中的实际键名。错误仍走现有候选提示，浮层随语音任务释放自动收起。
+
+本机可用 `glimmer-macos --voice-hud-preview [starting|toggle|finishing]` 查看窗口。预览无录音、无网络，固定音量只供布局检查；生产显示取实际 PCM。
+
+### 语音两种手势的结束规则
+
+`SpeechGesture::active_event` 是 IMK 活跃录音的唯一按键分派。启动后模式固定：长按模式仅释放起始快捷键结束（组合键的必要修饰键释放也结束），其他按键吞掉但继续录音；免按模式下下一次按下任意键结束，开始键的松开与自动重复不结束。Esc 对两种模式均取消，等待定稿期间其他键不再次触发动作。活跃会话不会重新匹配另一种模式的开始快捷键，避免误停或重复启动。
+
+回归测试先复现了「长按时 Shift 等修饰键误停录」，再覆盖普通按键、修饰键、起始键松开、组合键松开、Esc、重复事件和两种模式间的隔离。
+
+### 右 Option 的事件兼容
+
+物理右 Option 由 macOS keyCode 61 区分。`SpeechGesture` 同时接受包含设备侧位（0x40）的事件和只含标准 Option 标志的 IMK 事件；不能要求每个事件都保留设备侧位，否则标准标志的按下 / 松开不会启动免按录音。有设备侧位时继续使用左右位，左 Option 与双 Option 组合不会误启动。控制器的「右 Option 语音事件」日志只包含修饰状态和当前是否录音，用于区分按键未送达与手势未识别，不记录普通按键或正文。

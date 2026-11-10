@@ -3,9 +3,9 @@
 use glimmer_core::ModeKeys;
 use serde::{Deserialize, Serialize};
 
-use super::ModeSwitch;
 use super::key_combo::KeyCombo;
 use super::modifiers::Modifiers;
+use super::{ModeSwitch, SpeechKey};
 
 /// 配置文件 `[shortcut]` 分节：前缀模式键（Core 的 [`ModeKeys`]）加壳层的修饰键组合。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,6 +30,12 @@ pub struct ShortcutConfig {
     /// 开关「英文模式带补全、纠错、预测」：各壳收到就翻转 `[general] english_candidates` 并写回配置文件。
     pub english_assist: KeyCombo,
 
+    /// macOS 实验语音输入；开关在 `[speech] enabled`。
+    pub speech: SpeechKey,
+
+    /// 长按模式：按住说话，松开结束；none 关闭此模式。
+    pub speech_hold: SpeechKey,
+
     /// 数字键配这些修饰键：删掉候选（用户词整个删掉，词库词清掉对它的学习）。
     pub delete_candidate: Modifiers,
 }
@@ -48,12 +54,37 @@ impl Default for ShortcutConfig {
             translate_selection: KeyCombo::TRANSLATE_DEFAULT,
             mode_switch: ModeSwitch::default(),
             english_assist: KeyCombo::ENGLISH_ASSIST_DEFAULT,
+            speech: SpeechKey::RightOption,
+            speech_hold: SpeechKey::Function,
             delete_candidate: Modifiers::SHIFT,
         }
     }
 }
 
 impl ShortcutConfig {
+    /// 语音键让位于既有快捷键，配置冲突时禁用，不改变原有动作。
+    pub fn speech_keys(&self) -> Option<SpeechKey> {
+        self.valid_speech_key(self.speech)
+            .filter(|key| Some(*key) != self.speech_hold_keys())
+    }
+
+    pub fn speech_hold_keys(&self) -> Option<SpeechKey> {
+        self.valid_speech_key(self.speech_hold)
+    }
+
+    fn valid_speech_key(&self, key: SpeechKey) -> Option<SpeechKey> {
+        match key {
+            SpeechKey::Disabled => None,
+            SpeechKey::Combo(combo) => (combo.key.is_ascii_alphabetic()
+                && !combo.modifiers.is_empty()
+                && combo != self.translate_selection
+                && combo != self.english_assist
+                && self.mode_switch.combo() != Some(combo))
+            .then_some(key),
+            _ => Some(key),
+        }
+    }
+
     /// 支持单击 Shift 或修饰键加字母，避免抢占候选序号；无效或与翻译键冲突时禁用。
     /// 手工配置与设置窗口使用同一规则，不能让冲突键触发错误动作。
     pub fn mode_switch_keys(&self) -> Option<ModeSwitch> {
@@ -108,6 +139,43 @@ impl ShortcutConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn speech_key_defaults_and_yields_to_existing_actions() {
+        let mut config = ShortcutConfig::default();
+        assert_eq!(config.speech_keys(), Some(SpeechKey::RightOption));
+        for combo in [config.translate_selection, config.english_assist] {
+            config.speech = SpeechKey::Combo(combo);
+            assert_eq!(config.speech_keys(), None);
+        }
+        config.speech = SpeechKey::Combo(KeyCombo::SPEECH_DEFAULT);
+        config.mode_switch = ModeSwitch::Combo(config.speech.combo().unwrap());
+        assert_eq!(config.speech_keys(), None);
+    }
+
+    #[test]
+    fn speech_gestures_round_trip_and_preserve_legacy_combo() {
+        let old: ShortcutConfig = toml::from_str("speech = \"control+option+r\"\n").unwrap();
+        assert_eq!(
+            old.speech_keys(),
+            Some(SpeechKey::Combo(KeyCombo::SPEECH_DEFAULT))
+        );
+        assert_eq!(old.speech_hold_keys(), Some(SpeechKey::Function));
+        for key in ["fn", "right_option", "none", "control+shift+r"] {
+            let config = ShortcutConfig {
+                speech: key.parse().unwrap(),
+                ..ShortcutConfig::default()
+            };
+            let encoded = toml::to_string(&config).unwrap();
+            assert_eq!(toml::from_str::<ShortcutConfig>(&encoded).unwrap(), config);
+        }
+        let config = ShortcutConfig {
+            speech: SpeechKey::Function,
+            ..ShortcutConfig::default()
+        };
+        assert_eq!(config.speech_keys(), None);
+        assert_eq!(config.speech_hold_keys(), Some(SpeechKey::Function));
+    }
 
     #[test]
     fn mode_switch_accepts_a_single_shift() {

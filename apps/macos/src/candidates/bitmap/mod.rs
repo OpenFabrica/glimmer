@@ -10,13 +10,13 @@ pub(crate) use font_files::available_families;
 
 use glimmer_platform::LayoutMode;
 use glimmer_render::{FontLibrary, Layout, Renderer, Theme, UiFont};
-use objc2::AnyThread;
 use objc2::rc::Retained;
-use objc2_app_kit::{NSBitmapImageRep, NSCalibratedRGBColorSpace, NSCompositingOperation, NSImage};
+use objc2_app_kit::{NSCompositingOperation, NSImage};
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 
 use super::colors::CandidateColors;
 use super::frame::Frame;
+use crate::display::to_image;
 
 pub struct BitmapPainter {
     /// 渲染器（字体库随它）。
@@ -174,36 +174,4 @@ impl BitmapPainter {
         self.image = to_image(&rendered.pixmap, self.size);
         tracing::debug!(elapsed = ?started.elapsed(), width, height, "候选窗位图已画");
     }
-}
-
-/// 预乘 RGBA 位图 → NSImage（尺寸按点，位图按像素，Retina 自然对上）。
-fn to_image(pixmap: &glimmer_render::Pixmap, size: NSSize) -> Option<Retained<NSImage>> {
-    let (width, height) = (pixmap.width(), pixmap.height());
-    // SAFETY: planes 传空让 AppKit 自己分配；参数描述的是 8 位 × 4 通道、预乘 alpha 在后的连续 RGBA，
-    // 与 tiny-skia 的内存布局一致；随后按 bytesPerRow 逐行拷进去，不越界。
-    let rep = unsafe {
-        let rep = NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel(
-            NSBitmapImageRep::alloc(),
-            std::ptr::null_mut(),
-            width as isize,
-            height as isize,
-            8,
-            4,
-            true,
-            false,
-            NSCalibratedRGBColorSpace,
-            (width * 4) as isize,
-            32,
-        )?;
-        let stride = rep.bytesPerRow() as usize;
-        let data = rep.bitmapData();
-        let row_bytes = width as usize * 4;
-        for (row, source) in pixmap.data().chunks_exact(row_bytes).enumerate() {
-            std::ptr::copy_nonoverlapping(source.as_ptr(), data.add(row * stride), row_bytes);
-        }
-        rep
-    };
-    let image = NSImage::initWithSize(NSImage::alloc(), size);
-    image.addRepresentation(&rep);
-    Some(image)
 }

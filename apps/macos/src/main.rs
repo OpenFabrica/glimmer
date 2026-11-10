@@ -7,11 +7,13 @@
 
 mod app;
 mod candidates;
+mod display;
 mod error;
 mod host;
 mod imk;
 mod menubar;
 mod preferences;
+mod voice;
 
 use objc2::{AnyThread, ClassType, MainThreadMarker};
 use objc2_app_kit::NSApplication;
@@ -40,6 +42,10 @@ fn main() {
     // 开发用：`--preferences-preview` 只起设置窗口（缺省配置、空统计），给改界面截图与调布局用，不起 IMK
     if std::env::args().any(|argument| argument == "--preferences-preview") {
         preferences::preview_main();
+        return;
+    }
+    if std::env::args().any(|argument| argument == "--voice-hud-preview") {
+        voice::preview_main();
         return;
     }
     let _log_guard = app::logging::init();

@@ -24,6 +24,9 @@ pub struct Ivars {
     /// 中英切换控件额外允许录制单击 Shift。
     allow_shift: Cell<bool>,
 
+    /// 语音键允许 Fn / 右 Option 和 Delete 清除。
+    allow_speech: Cell<bool>,
+
     /// 与实际输入控制器使用同一个手势判定，防止录制与执行不一致。
     shift_tap: RefCell<ShiftTap>,
 
@@ -75,6 +78,11 @@ define_class!(
                 self.cancel();
                 return;
             }
+            if self.ivars().allow_speech.get() && matches!(event.keyCode(), 51 | 117) {
+                let key = glimmer_platform::SpeechKey::Disabled;
+                self.finish(key.key_string(), key.label());
+                return;
+            }
             let flags = event.modifierFlags();
             let modifiers = Modifiers {
                 option: flags.contains(NSEventModifierFlags::Option),
@@ -109,6 +117,20 @@ define_class!(
 
         #[unsafe(method(flagsChanged:))]
         fn flags_changed(&self, event: &NSEvent) {
+            if self.ivars().recording.get() && self.ivars().allow_speech.get() {
+                let flags = event.modifierFlags();
+                let normal = flags.intersection(NSEventModifierFlags::DeviceIndependentFlagsMask)
+                    .difference(NSEventModifierFlags::CapsLock | NSEventModifierFlags::NumericPad);
+                let key = match event.keyCode() {
+                    63 if normal == NSEventModifierFlags::Function => Some(glimmer_platform::SpeechKey::Function),
+                    61 if normal == NSEventModifierFlags::Option => Some(glimmer_platform::SpeechKey::RightOption),
+                    _ => None,
+                };
+                if let Some(key) = key {
+                    self.finish(key.key_string(), key.label());
+                    return;
+                }
+            }
             if self.ivars().recording.get() && self.ivars().allow_shift.get() {
                 let tapped = self.ivars().shift_tap.borrow_mut().flags_changed(
                     event.keyCode(), event.modifierFlags(), event.timestamp(),
@@ -140,6 +162,7 @@ impl KeyRecorder {
         let this = mtm.alloc::<Self>().set_ivars(Ivars {
             modifiers_only,
             allow_shift: Cell::new(false),
+            allow_speech: Cell::new(false),
             shift_tap: RefCell::new(ShiftTap::default()),
             recording: Cell::new(false),
             recorded: RefCell::new(String::new()),
@@ -168,6 +191,10 @@ impl KeyRecorder {
     /// 仅中英切换项开启，其他快捷键仍遵循各自原有的组合规则。
     pub fn enable_shift(&self) {
         self.ivars().allow_shift.set(true);
+    }
+
+    pub fn enable_speech(&self) {
+        self.ivars().allow_speech.set(true);
     }
 
     fn finish(&self, key: String, label: String) {

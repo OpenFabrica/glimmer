@@ -29,6 +29,10 @@ impl<'a> TextClient<'a> {
         Self { object }
     }
 
+    pub fn retain_object(&self) -> Retained<AnyObject> {
+        objc2::Message::retain(self.object)
+    }
+
     /// 设置 marked text（带下划线的未上屏文本），光标放在第 `cursor` 个字符处。空串等于清除。
     ///
     /// 必须送带 `NSMarkedClauseSegment` 与下划线属性的 `NSAttributedString`：送纯 `NSString` 时 IMK 不认

@@ -13,6 +13,7 @@ members = [
     "crates/glimmer-server",
     "crates/glimmer-render",
     "crates/glimmer-update",
+    "crates/glimmer-speech",
     "apps/cli", "apps/macos", "apps/windows/server", "apps/windows/tsf", "apps/windows/settings", "apps/linux", "apps/linux/fcitx5", "tools/dict-convert", "tools/gloss-gen",
 ]
 
@@ -40,6 +41,7 @@ glimmer-server = { path = "crates/glimmer-server" }
 glimmer-linux = { path = "apps/linux" }
 glimmer-render = { path = "crates/glimmer-render" }
 glimmer-update = { path = "crates/glimmer-update" }
+glimmer-speech = { path = "crates/glimmer-speech" }
 
 # 外部依赖统一在这里定版本，子 crate 一律 `xxx.workspace = true`
 serde = { version = "1.0.229", features = ["derive"] }
@@ -79,7 +81,12 @@ tokio = { version = "1.53.1", features = ["rt", "time"] }
 tiny-skia = "0.12.0"
 # 不开 fontconfig：不扫系统字体库，字体文件由渲染器按平台清单自己加载
 cosmic-text = { version = "0.19.0", default-features = false, features = ["std", "swash"] }
-png = "0.18.1"
+
+# 流式语音识别
+tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
+futures-util = { version = "0.3.34", features = ["sink"] }
+url = "2.5.8"
+cc = "=1.4.4"
 
 # macOS 平台层
 objc2 = "0.6.4"

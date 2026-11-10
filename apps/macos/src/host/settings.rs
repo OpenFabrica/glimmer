@@ -1,8 +1,16 @@
 //! 菜单与偏好设置窗口的动作：只改 config.toml（或触发一次性操作），改完由 apply_config 统一生效。
 
+use super::Host;
 use super::diagnostics::{copy_to_pasteboard, open_with_system};
-use super::*;
-use crate::preferences::DEFAULT_FONT_LABEL;
+use crate::app::logging;
+use crate::menubar::MenuAction;
+use crate::preferences::{DEFAULT_FONT_LABEL, Setting, SettingValue, WUBI_VARIANTS};
+use glimmer_core::{FuzzyRules, ModeKeys};
+use glimmer_platform::{
+    CandidateRenderer, DEFAULT_ENGLISH_CANDIDATES_OFF, KeyCombo, LEARNING_LANGUAGE_OFF, LayoutMode,
+    LogLevel, ModeSwitch, Modifiers, PAGE_KEY_OPTIONS, PreeditMode, Scheme, ShortcutConfig,
+    ThemeMode,
+};
 
 impl Host {
     /// 写短语前读取文件；外部规则有变化时同步列表并请用户重新确认。
@@ -353,8 +361,49 @@ impl Host {
                     Err(error) => tracing::warn!(%error, "快捷键不合法，未改"),
                 }
             }
+            (Setting::SpeechEnabled, SettingValue::Bool(on)) => {
+                self.settings.set_bool("speech", "enabled", on);
+            }
+            (
+                setting @ (Setting::SpeechKeys | Setting::SpeechHoldKeys),
+                SettingValue::Text(text),
+            ) => {
+                if let Ok(chosen) = text.parse::<glimmer_platform::SpeechKey>() {
+                    let mut candidate = config.shortcut;
+                    let key = if setting == Setting::SpeechKeys {
+                        candidate.speech = chosen;
+                        "speech"
+                    } else {
+                        candidate.speech_hold = chosen;
+                        "speech_hold"
+                    };
+                    let valid = if setting == Setting::SpeechKeys {
+                        candidate.speech_keys()
+                    } else {
+                        candidate
+                            .speech_hold_keys()
+                            .filter(|key| *key != candidate.speech)
+                    };
+                    if chosen == glimmer_platform::SpeechKey::Disabled || valid.is_some() {
+                        self.settings
+                            .set_value("shortcut", key, chosen.key_string());
+                    } else {
+                        self.apply_config(false);
+                        self.preferences
+                            .set_status("语音快捷键与其他动作冲突，请重新录制。");
+                        return;
+                    }
+                }
+            }
             (Setting::ResetShortcuts, _) => {
                 let defaults = ShortcutConfig::default();
+                self.settings
+                    .set_value("shortcut", "speech", defaults.speech.key_string());
+                self.settings.set_value(
+                    "shortcut",
+                    "speech_hold",
+                    defaults.speech_hold.key_string(),
+                );
                 self.settings.set_value(
                     "shortcut",
                     "mode_switch",

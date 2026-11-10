@@ -17,13 +17,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `crates/glimmer-learning`：用户侧落盘：词频 / 用户词 / 个人 n-gram / 敲错表（`FrequencyLearner`）、输入日志（`InputLog`）、输入统计（`UsageStats`）、词汇记录（`VocabularyBook`）。
 - `crates/glimmer-predict`：云联想 `CloudPredictor`（OpenAI 兼容接口）与释义兜底 `CloudGlossFiller`；`PredictConfig` 是 `[predict]` 分节。
 - `crates/glimmer-update`：应用内检查更新：拉发版清单 `releases.json`、`Version` 比版本、`Download` 下载并校验 sha256；`UpdateConfig` 是 `[update]` 分节，安装交给各壳。
+- `crates/glimmer-speech`：实验性流式 ASR，会话入口 `SpeechSession` 接收 PCM、返回转写事件；当前适配豆包私有协议，只有 macOS 壳接录音，默认关闭，不自动读取其他应用账户。
 - `crates/glimmer-lm`：整句转换的 bigram 语言模型 `BigramModel`。
 - `crates/glimmer-neural`：字级 Transformer 本地推理 `CharScorer`（candle），给整句前几条路径重打分。
 - `crates/glimmer-format`：`.qj` 数据容器（mmap 读、零拷贝视图、写入器、哈希索引）。
 - `crates/glimmer-server`：输入法 Server 的平台无关部分：Engine 装配（`assembly`）与协议分派 `Router`（协议消息 → Engine → 帧），Windows Server 与 Linux 引擎进程共用。
 - `crates/glimmer-platform`：平台层共用：`Config`（TOML 配置）、`extra_dictionaries`、Windows Server ↔ DLL 的 `protocol` 类型。
 - `apps/cli`：Core 的验证工具：查询、逐键计时、输入日志回放、整句评测、常数扫描。排序 / 整句 / 纠错的改动先跑它再合。
-- `apps/macos`：IMK 壳，按 `app / host / imk / candidates / menubar / preferences` 分目录；`scripts/bundle.sh --install` 装到本机，`--pkg` 出分发包。
+- `apps/macos`：IMK 壳，按 `app / host / imk / candidates / voice / display / menubar / preferences` 分目录；`scripts/bundle.sh --install` 装到本机，`--pkg` 出分发包。
 - `apps/windows`：`server`（Server 进程：命名管道 + 自绘候选窗与状态条，Engine 与分派来自 `glimmer-server`）+ `tsf`（TSF DLL）+ `settings`（WinUI 3）+ `installer`（Inno）。DLL 不能带 Engine 的依赖树，所以是两个 package。
 - `apps/linux`：IBus 引擎进程 `glimmer-ibus`（package `glimmer-linux`，D-Bus）；`fcitx5/` 是 Fcitx5 插件（Rust 静态库 `glimmer-fcitx5` 包 C 接口 + CMake 的 C++ 薄壳 `glimmer.so`）；`packaging/` 是 deb 的组件描述 / control / 维护脚本，`scripts/package.sh` 在 Linux 上出 deb，macOS 本机用 `scripts/package-docker.sh`。
 - `tools/dict-convert`、`tools/gloss-gen`、`tools/corpus`：产品数据生成（词库 / 语言模型 / 释义表 / emoji / 英文词表），输出到 `data/generated/`（gitignore）。

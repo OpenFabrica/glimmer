@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>微明需要麦克风将语音转换为文字，仅在你开启语音输入时录音。</string>
 
 	<!-- InputMethodKit：连接名按 10.7 起的约定必须是 <bundle id>_Connection -->
 	<key>InputMethodConnectionName</key>

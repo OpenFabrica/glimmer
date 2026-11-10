@@ -190,10 +190,10 @@ xattr -cr "$APP"
 # Apple Silicon 上未签名的二进制不会被系统加载。有 Developer ID 证书就正式签（开 hardened runtime，公证要求），
 # 没有就 ad-hoc 签名，本机自用够了
 if [[ -n "${GLIMMER_SIGN_IDENTITY:-}" ]]; then
-  codesign --force --deep --options runtime --timestamp --sign "$GLIMMER_SIGN_IDENTITY" "$APP"
+  codesign --force --deep --options runtime --timestamp --entitlements apps/macos/entitlements.plist --sign "$GLIMMER_SIGN_IDENTITY" "$APP"
   echo "已用 Developer ID 签名: $GLIMMER_SIGN_IDENTITY"
 else
-  codesign --force --deep --sign - "$APP"
+  codesign --force --deep --entitlements apps/macos/entitlements.plist --sign - "$APP"
 fi
 echo "打包完成: ${APP}（版本 ${VERSION}，构建 ${BUILD_NUMBER}，${ARCH}）"
 

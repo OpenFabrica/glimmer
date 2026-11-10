@@ -51,7 +51,7 @@ pub const WEBSITE_URL: &str = "https://glimmerinput.app";
 pub const REPOSITORY_URL: &str = "https://github.com/OpenFabrica/glimmer";
 
 /// 隐私说明。
-pub const PRIVACY_NOTE: &str = "微明不上传任何数据。开着云联想或翻译时，光标附近的文字与拼音会发给你在「云服务」页填的 AI 服务商（缺省 DeepSeek）的服务器，不经过作者。检查更新只从 GitHub 下载一份版本清单，不带任何个人信息，可以关掉。「高级」页的输入日志只写在这台电脑的数据目录里，可以关掉或清空。";
+pub const PRIVACY_NOTE: &str = "拼音、词库与本地学习在这台电脑上处理。开启云联想或翻译时，光标附近的文字与拼音会发给你在「云服务」页填的 AI 服务商，不经过作者。开启实验语音输入时，录音会发给配置的识别服务（当前测试后端为豆包云端）。这些云端功能默认关闭。检查更新只从 GitHub 下载版本清单，不带个人信息，可以关掉。「高级」页的输入日志只写本机，可以关掉或清空。";
 
 /// 「自动检查更新」勾选框下面的说明。
 const UPDATE_NOTE: &str = "每 12 小时最多一次，只下载一份几 KB 的版本清单，不带任何个人信息。有新版本只在这里和菜单上提示，下载与安装都要你自己点。";

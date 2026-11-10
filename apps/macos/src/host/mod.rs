@@ -18,23 +18,23 @@ mod presenting;
 mod session;
 mod settings;
 mod update;
+mod voice;
 mod wubi;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
 
 use glimmer_core::{
-    Candidate, CandidateKind, CloudWord, EmojiTable, Engine, FuzzyRules, Language, ModeKeys,
-    NoGlossFiller, NoInputLogger, NoPredictor, NoTranslator, Prediction,
+    Candidate, CandidateKind, CloudWord, EmojiTable, Engine, Language, NoGlossFiller,
+    NoInputLogger, NoPredictor, NoTranslator, Prediction,
 };
 use glimmer_dictionary::{Dictionary, Misspellings, WordList};
 use glimmer_learning::{FrequencyLearner, InputLog, UsageStats, VocabularyBook};
 use glimmer_lm::NgramModel;
 use glimmer_platform::extra_dictionaries;
 use glimmer_platform::{
-    AppsConfig, CandidateRenderer, DEFAULT_ENGLISH_CANDIDATES_OFF, DictionariesConfig,
-    GeneralConfig, KeyCombo, LEARNING_LANGUAGE_OFF, LayoutMode, LocalModelConfig, LogLevel,
-    ModeSwitch, Modifiers, PAGE_KEY_OPTIONS, PreeditMode, Scheme, ShortcutConfig, ThemeMode,
+    AppsConfig, DictionariesConfig, GeneralConfig, KeyCombo, LocalModelConfig, ModeSwitch,
+    Modifiers, PreeditMode, Scheme, ShortcutConfig,
 };
 use glimmer_predict::{
     CloudGlossFiller, CloudPredictor, ConnectionTest, PredictConfig, PredictError,
@@ -50,8 +50,8 @@ use crate::app::BundleInfo;
 use crate::app::{Settings, logging, paths};
 use crate::candidates::{CandidateWindow, Preedit};
 use crate::error::HostError;
-use crate::menubar::{InputMenu, MenuAction, ModeIndicator};
-use crate::preferences::{PreferencesWindow, Setting, SettingValue, WUBI_VARIANTS};
+use crate::menubar::{InputMenu, ModeIndicator};
+use crate::preferences::PreferencesWindow;
 
 use cloud::{CloudTestMonitor, PredictMonitor};
 use config::{ConfigWatch, TextReplacement};
@@ -64,6 +64,8 @@ use presenting::Notice;
 pub use presenting::TranslationJob;
 pub use session::Session;
 use update::UpdateState;
+use voice::{VoiceJob, VoiceMonitor};
+pub use voice::{VoicePhase, cancel_voice, finish_voice};
 use wubi::load_wubi_scheme;
 
 pub struct Host {
@@ -147,6 +149,11 @@ pub struct Host {
 
     /// 正在显示的提示（候选窗口里一行字，几秒后自动收）。
     pub notice: Option<Notice>,
+
+    /// 本次语音预览；仅显式确认才写入应用。
+    pub voice: Option<VoiceJob>,
+
+    voice_monitor: Option<VoiceMonitor>,
 
     /// 组句中的拼音显示在行内、候选窗口还是两处。
     pub preedit_mode: PreeditMode,

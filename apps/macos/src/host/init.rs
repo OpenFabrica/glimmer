@@ -169,6 +169,8 @@ pub fn init(mtm: MainThreadMarker, info: &BundleInfo) -> Result<(), HostError> {
             english_assist_keys: ShortcutConfig::default().english_assist_keys(),
             translation: None,
             notice: None,
+            voice: None,
+            voice_monitor: None,
             preedit_mode: PreeditMode::default(),
             english_candidates: true,
             text_replacements: Vec::new(),

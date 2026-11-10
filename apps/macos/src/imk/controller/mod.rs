@@ -13,7 +13,7 @@ use objc2_app_kit::{NSEvent, NSEventMask, NSMenu};
 use objc2_foundation::NSObjectProtocol;
 use objc2_input_method_kit::{IMKInputController, IMKServer};
 
-use super::{ShiftTap, TextClient, catch_panic, modifiers, recover_from_panic, secure_input};
+use super::{TextClient, catch_panic, modifiers, recover_from_panic, secure_input};
 use crate::candidates::Preedit;
 use crate::host;
 use crate::menubar;
@@ -22,7 +22,11 @@ mod commit;
 mod english_assist;
 mod event;
 mod next_word;
+mod state;
 mod translation;
+mod voice;
+
+use state::ControllerState;
 
 define_class!(
     // SAFETY:
@@ -31,14 +35,14 @@ define_class!(
     #[unsafe(super(IMKInputController))]
     // 名字要和 Info.plist 的 InputMethodServerControllerClass 一致
     #[name = "GlimmerInputController"]
-    #[ivars = RefCell<ShiftTap>]
+    #[ivars = RefCell<ControllerState>]
     pub struct GlimmerInputController;
 
     impl GlimmerInputController {
         /// Shift 通过 flagsChanged 送达。扩展事件掩码后需显式接管鼠标收尾，避免组句残留。
         #[unsafe(method(recognizedEvents:))]
         fn recognized_events(&self, _sender: Option<&AnyObject>) -> usize {
-            (NSEventMask::KeyDown | NSEventMask::FlagsChanged
+            (NSEventMask::KeyDown | NSEventMask::KeyUp | NSEventMask::FlagsChanged
                 | NSEventMask::LeftMouseDown | NSEventMask::RightMouseDown
                 | NSEventMask::OtherMouseDown).0 as usize
         }
@@ -52,7 +56,7 @@ define_class!(
             client: Option<&AnyObject>,
         ) -> Option<Retained<Self>> {
             tracing::info!("新建输入会话");
-            let this = this.set_ivars(RefCell::new(ShiftTap::default()));
+            let this = this.set_ivars(RefCell::new(ControllerState::default()));
             unsafe { msg_send![super(this), initWithServer: server, delegate: delegate, client: client] }
         }
 
@@ -83,6 +87,7 @@ define_class!(
             self.ivars().borrow_mut().reset();
             let client = client.map(TextClient::new);
             let done = catch_panic("commitComposition", || {
+                host::cancel_voice();
                 if let Some(client) = client {
                     self.commit_raw(client);
                 }
@@ -109,6 +114,7 @@ define_class!(
                 }
                 let me = self.address();
                 let client = sender.map(objc2::Message::retain);
+                host::cancel_voice();
                 host::with(|h| {
                     // 换了会话（切应用、换文本框）：上一处的预测不能挂到这里来
                     h.dismiss_next_word("activateServer");
@@ -153,6 +159,8 @@ define_class!(
         fn deactivate_server(&self, sender: Option<&AnyObject>) {
             self.ivars().borrow_mut().reset();
             let me = self.address();
+            let current = host::with(|h| h.active_controller == Some(me)).unwrap_or(true);
+            if current { host::cancel_voice(); }
             let current = host::with(|h| {
                 if h.active_controller == Some(me) {
                     h.active_controller = None;

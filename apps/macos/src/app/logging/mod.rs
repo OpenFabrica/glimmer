@@ -37,8 +37,9 @@ pub fn init() -> Option<WorkerGuard> {
     let (writer, guard) = tracing_appender::non_blocking(LogFile::new(dir));
     let from_env = EnvFilter::try_from_default_env().ok();
     ENV_OVERRIDE.store(from_env.is_some(), Ordering::Relaxed);
-    let (filter, handle) =
-        reload::Layer::new(from_env.unwrap_or_else(|| filter_for(LogLevel::Info)));
+    let (filter, handle) = reload::Layer::new(suppress_speech_payloads(
+        from_env.unwrap_or_else(|| filter_for(LogLevel::Info)),
+    ));
     tracing_subscriber::registry()
         .with(filter)
         .with(
@@ -65,12 +66,19 @@ pub fn set_level(level: LogLevel) {
 
 /// 各级别的过滤器：debug 下网络库仍只记 info，否则一次云联想刷几十行。
 fn filter_for(level: LogLevel) -> EnvFilter {
-    match level {
+    suppress_speech_payloads(match level {
         LogLevel::Info => EnvFilter::new("info"),
         LogLevel::Debug => {
             EnvFilter::new("debug,hyper=info,hyper_util=info,reqwest=info,h2=info,rustls=info")
         }
-    }
+    })
+}
+
+/// tungstenite 的 trace 会打印完整握手请求和音频帧，不能让 RUST_LOG=trace 导出本人会话凭证。
+fn suppress_speech_payloads(filter: EnvFilter) -> EnvFilter {
+    filter
+        .add_directive("tungstenite=off".parse().expect("固定日志过滤器"))
+        .add_directive("tokio_tungstenite=off".parse().expect("固定日志过滤器"))
 }
 
 /// 日志目录，菜单「打开日志目录」也用。

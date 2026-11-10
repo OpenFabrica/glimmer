@@ -33,6 +33,12 @@ impl KeyCombo {
         key: 'e',
     };
 
+    /// 语音输入（实验）的缺省组合：⌃⌥R；关着语音时不拦截。
+    pub const SPEECH_DEFAULT: Self = Self {
+        modifiers: Self::TRANSLATE_DEFAULT.modifiers,
+        key: 'r',
+    };
+
     /// 配置文件里的写法。
     pub fn key_string(&self) -> String {
         format!("{}+{}", self.modifiers.key(), self.key)
