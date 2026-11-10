@@ -94,6 +94,9 @@ fn run() -> Result<(), CliError> {
             if args.english_next {
                 next_word::show(&mut engine, input);
             } else if args.typing {
+                if let Some(context) = &args.typing_context {
+                    engine.set_surrounding_before(Some(context.clone()));
+                }
                 display::show_typing(&mut engine, input);
             } else {
                 display::show(&mut engine, input, args.limit);

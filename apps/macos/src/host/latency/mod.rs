@@ -2,6 +2,7 @@
 //!
 //! 只记耗时不记内容，info 级就写：排查「候选出得慢」时不用让用户开详细日志。
 
+mod length_bucket;
 mod recorder;
 mod stage;
 

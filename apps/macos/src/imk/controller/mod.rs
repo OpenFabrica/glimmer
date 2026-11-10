@@ -598,6 +598,8 @@ impl GlimmerInputController {
         };
         let Some((marked, cursor, inline)) = host::with(|h| {
             let started = Instant::now();
+            let letters = h.engine.composition().text().chars().count();
+            h.latency.note_input_length(letters);
             if let Some(before) = before {
                 h.engine.set_surrounding_before(before);
             }
@@ -607,11 +609,14 @@ impl GlimmerInputController {
             let mut marked = h.engine.composition().text().to_owned();
             let mut cursor = h.engine.composition().cursor();
             let mut preedit = Preedit::plain(&marked, cursor);
+            let mut breakdown = None;
             let candidates = h
                 .engine
                 .query()
                 .map(|mut query| {
+                    let annotating = Instant::now();
                     h.engine.annotate(&mut query.candidates);
+                    breakdown = Some((query.timings, annotating.elapsed()));
                     marked = query.marked_text();
                     cursor = query.marked_cursor();
                     preedit = Preedit::from_marked(&query.marked_segments(), cursor);
@@ -619,7 +624,11 @@ impl GlimmerInputController {
                 })
                 .unwrap_or_default();
             h.reset_session(preedit, candidates);
-            h.latency.add(Stage::Query, started.elapsed());
+            let whole = started.elapsed();
+            h.latency.add(Stage::Query, whole);
+            if let Some((engine, annotate)) = breakdown {
+                h.latency.note_query(letters, engine, annotate, whole);
+            }
             h.request_rescoring();
             (marked, cursor, h.preedit_mode.inline())
         }) else {

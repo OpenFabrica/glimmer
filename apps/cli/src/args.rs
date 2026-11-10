@@ -144,6 +144,10 @@ pub struct Args {
     #[arg(long)]
     pub typing: bool,
 
+    /// 逐键模式下先把这段文字当应用里光标前的上文给引擎（壳在组句第一键做的事）：有上文时排序要多算不少，不带它量不出真实的每键耗时
+    #[arg(long, requires = "typing")]
+    pub typing_context: Option<String>,
+
     /// 只显示前 N 个候选
     #[arg(long, default_value_t = 9)]
     pub limit: usize,
