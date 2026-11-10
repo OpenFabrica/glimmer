@@ -50,6 +50,10 @@
 - [x] A4 单音节按上文重排（`promote_contextual_single`，门槛 1 nat）：docs 集一词一段留出验证首选 83.4% → 86.9%，真实日志回放 229 → 231 / 264。
   用户选过第一个字的音节不重排，老用户常用音节上基本不动。**待装机验**：`ta` / `shui` 这类在真实上文里换得对不对、晚到的那一帧闪不闪
 - [ ] ~~A5 残缺拼音时中文优先~~ 查过不是问题：`mim` 出 mimic 是回放没带 `--chinese-first`，壳里中文本来就在前
+- [ ] A7 二元表放大：`--max-bigrams` 300 万 → 600 万，文档集整句 28.9% → 29.7%、一词一段 75.8% → 76.3%、回放 642 → 646 / 717，按键延迟不变，
+  lm.qj 92 → 128 MB（预算 150 MB）。语料配比与选词加分系数同一轮扫过都是平的。数字见 [notes/language-model.md](../notes/language-model.md)「二元表规模」。**待定**：要出新的 `data-vN`
+  **待装机验**（2026-11-10 13:58 已把 600 万那份装到本机，构建 326，装完没来得及敲）：① `~/Library/Logs/Glimmer/` 里装机之后的「语言模型已加载」行 `bigrams` 是否约 894 万（旧的是 5957936）；
+  ② 「按键延迟」查询 p95 是否仍在 3–5 ms；③ 输入日志首选命中率对比换之前的 94.2%（727 次上屏）。本机 `data/generated/lm*` 已换成这份，data-v9 的原件在 `data/lm-mix/v9-backup/`
 - [ ] A6 长句：重比 base 模型、长句敲错召回，没做（base 模型权重不在本机）
 
 数字与做法见 [notes/performance.md](../notes/performance.md)「第九轮」与 [notes/input-accuracy.md](../notes/input-accuracy.md)「2026-11-10 补记」。
