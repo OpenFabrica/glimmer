@@ -39,9 +39,9 @@ pub use engine::{
     InputLogger, InputSource, Learner, LevelCount, MarkedKind, MarkedSegment, ModeKeys,
     NEURAL_MARGIN, NEURAL_WEIGHT, NoGlossFiller, NoInputLogger, NoLearner, NoPredictor,
     NoTranslator, NoUsageMeter, NoVocabularyTracker, Prediction, PredictionKind, PredictionPolicy,
-    PredictionRequest, Predictor, QUESTION_PREFIX, Query, RESCORE_CONTEXT_CHARS, SurroundingText,
-    Timings, Translator, Usage, UsageMeter, UsageSummary, VocabularySummary, VocabularyTracker,
-    book_scale,
+    PredictionRequest, Predictor, QUESTION_PREFIX, Query, RESCORE_CONTEXT_CHARS, RescoreNotifier,
+    SurroundingText, Timings, Translator, Usage, UsageMeter, UsageSummary, VocabularySummary,
+    VocabularyTracker, book_scale,
 };
 pub use fuzzy::FuzzyRules;
 pub use glimmer_dictionary as dictionary;

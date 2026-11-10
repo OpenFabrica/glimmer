@@ -1,7 +1,7 @@
 use super::{
     BIGRAM_DISCOUNT, CONFIDENCE_K, INITIAL_CONTEXT_WEIGHT, MAX_CONFIDENCE, READING_CAP,
-    READING_WEIGHT, SPAN_CANDIDATES, TRIGRAM_DISCOUNT, USER_LAMBDA, WHOLE_WORD_MARGIN,
-    WORD_PENALTY,
+    READING_WEIGHT, SPAN_CANDIDATES, START_WEIGHT, TRIGRAM_DISCOUNT, USER_LAMBDA,
+    WHOLE_WORD_MARGIN, WORD_PENALTY,
 };
 use crate::ranking::{CHOICE_BONUS, CHOICE_CAP};
 
@@ -29,6 +29,9 @@ pub struct Interpolation {
 
     /// 整句第一个词按上文算的成分（[`INITIAL_CONTEXT_WEIGHT`]），0 为一律当句首。
     pub initial_weight: f64,
+
+    /// 没有上文时第一个词按句首概率算的成分（[`START_WEIGHT`]），其余按一元概率算；1 为全按句首。
+    pub start_weight: f64,
 
     /// 整句路径上每个词扣的分（[`WORD_PENALTY`]）。
     pub word_penalty: f64,
@@ -65,6 +68,7 @@ impl Interpolation {
         bigram_discount: BIGRAM_DISCOUNT,
         trigram_discount: TRIGRAM_DISCOUNT,
         initial_weight: INITIAL_CONTEXT_WEIGHT,
+        start_weight: START_WEIGHT,
         word_penalty: WORD_PENALTY,
         whole_word_margin: WHOLE_WORD_MARGIN,
         span_candidates: SPAN_CANDIDATES,

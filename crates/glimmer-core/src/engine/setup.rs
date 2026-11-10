@@ -285,7 +285,9 @@ impl Engine {
     /// 运行时换 / 卸异步重打分器（壳里模型在后台加载完才接上，配置关掉就卸）。
     pub fn set_async_sentence_scorer(&mut self, scorer: Option<Box<dyn SentenceScorer>>) {
         self.sentence_scorer = None;
-        self.rescorer = scorer.map(super::rescoring::RescoreWorker::spawn);
+        let notifier = self.rescore_notifier.clone();
+        self.rescorer =
+            scorer.map(|scorer| super::rescoring::RescoreWorker::spawn(scorer, notifier));
         *self.neural_cache.borrow_mut() = super::rescoring::NeuralCache::default();
         self.forget_span_cache();
     }
@@ -328,6 +330,11 @@ impl Engine {
     /// 神经重打分最多看前几条路径（评测调参用）；至少 2 条才有得排。
     pub fn set_rescore_paths(&mut self, paths: usize) {
         self.rescore_paths = paths.max(2);
+    }
+
+    /// 单音节输入（`ta` / `shui`）按上文重排同音字的门槛（nat，缺省 [`NEURAL_SINGLE_MARGIN`]），`None` 关掉；评测调参用。
+    pub fn set_neural_single_margin(&mut self, margin: Option<f64>) {
+        self.neural_single_margin = margin.filter(|m| m.is_finite() && *m >= 0.0);
     }
 
     fn set_neural_parameters(

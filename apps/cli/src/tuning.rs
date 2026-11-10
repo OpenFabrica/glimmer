@@ -10,13 +10,14 @@ use glimmer_lm::{BackoffMode, Smoothing};
 
 /// 可调的参数名。`lm-` 开头的是静态语言模型自己的（[`smoothing`] 读，模型加载时就要用上），
 /// 其余的应用在引擎上（[`apply`]）。
-pub const KEYS: [&str; 43] = [
+pub const KEYS: [&str; 45] = [
     "lambda",
     "k",
     "cap",
     "d2",
     "d3",
     "initial",
+    "start",
     "word",
     "whole",
     "span",
@@ -33,6 +34,7 @@ pub const KEYS: [&str; 43] = [
     "correction-transpose",
     "protect",
     "paths",
+    "single",
     "lm-mode",
     "lm-d3",
     "lm-d2",
@@ -81,6 +83,8 @@ pub fn apply(engine: &mut Engine, settings: &[String]) -> Result<(), TuneError> 
             "d2" => interpolation.bigram_discount = value,
             "d3" => interpolation.trigram_discount = value,
             "initial" => interpolation.initial_weight = value,
+            // 没有上文时句首概率的成分，其余给一元概率
+            "start" => interpolation.start_weight = value,
             "word" => interpolation.word_penalty = value,
             // 整句让整词的门槛，0 为不让
             "whole" => interpolation.whole_word_margin = value,
@@ -99,6 +103,8 @@ pub fn apply(engine: &mut Engine, settings: &[String]) -> Result<(), TuneError> 
             "correction-transpose" => costs.correction_transpose_discount = value,
             "protect" => costs.protected_extra = value,
             "paths" => engine.set_rescore_paths(value as usize),
+            // 单音节按上文重排同音字的门槛（nat），负数关掉
+            "single" => engine.set_neural_single_margin((value >= 0.0).then_some(value)),
             // 英文候选打分（见 glimmer_core::english::score 的公式）
             "en-misspelling" => english.misspelling = value,
             "en-near" => english.near = value,

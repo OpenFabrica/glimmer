@@ -22,10 +22,12 @@ README.md 只介绍项目，所有技术内容放在这里，分四类：前三�
 | [plan/zh_tw_support_plan.md](plan/zh_tw_support_plan.md) | 繁体输出与台湾注音支持的分析与方案（贡献者 pinchiu，#22）：读音标准差异、台湾用语、简转繁一对多；两条路线 |
 | [plan/wubi.md](plan/wubi.md) | 五笔支持方案（2026-09-16 起草，2026-09-17 补三版）：码表选型与许可（86 rime-wubi LGPL、98 yanhuacuo/98wubi 含词表 LGPL、新世纪 wubixinshiji）、按 fcitx5 / librime 缺省定的行为、复用 Dictionary 的架构与分步实施；三个版本都已落地，`z` 通配 / 历史造词 / 双拼反查在第二阶段 |
 | [plan/todo.md](plan/todo.md) | 待办清单，按「从自用到能给别人用」排 |
+| [plan/latency-accuracy.md](plan/latency-accuracy.md) | 候选显示延迟与准确率路线（2026-11-10）：实测分段数字、性能七步与准确率六步的顺序和验收 |
 | [plan/model-eval.md](plan/model-eval.md) | 模型假设与验证尺子：日志格式、各假设用什么指标与基线、英文输入与下一词预测的打字模拟（`--eval-english`）数字、已知的尺子偏差 |
 | [notes/development-lexicon.md](notes/development-lexicon.md) | AI 与开发词库扩充的覆盖盘点、独立验收、性能及交付边界 |
 | [notes/crate-notes.md](notes/crate-notes.md) | 各 crate / app / tool 的实现要点：入口类型、数据文件、常数、生成命令 |
 | [notes/doubao-ime.md](notes/doubao-ime.md) | 豆包 1010005 的文字纠错、SAMI 语音链路、私有 ASR 实测与 Glimmer 实验接入 |
+| [notes/input-accuracy.md](notes/input-accuracy.md) | 长串局部纠错、上文完整词重排、六词与概率校准、独立验收及首帧延迟 |
 | [notes/upstream-sync.md](notes/upstream-sync.md) | 同步上游 qingjian 的步骤（整树改名再 cherry-pick）、脚本用法、每次同步跳过了什么 |
 | [notes/performance.md](notes/performance.md) | 历次性能优化：起因、定位方法、改法、数字前后对比与经验 |
 | [notes/release.md](notes/release.md) | 发版流程：CHANGELOG、标签触发的 CI 打包、产品数据包、签名公证的 Secrets、官网用的 `releases.json` |

@@ -11,6 +11,7 @@ mod diagnostics;
 mod dictionaries;
 mod english_assist;
 mod init;
+mod latency;
 mod learn_text;
 mod model;
 mod next_word;
@@ -57,7 +58,8 @@ use cloud::{CloudTestMonitor, PredictMonitor};
 use config::{ConfigWatch, TextReplacement};
 pub use dictionaries::DictionaryInfo;
 pub use init::init;
-use model::RescoreMonitor;
+pub use latency::{LatencyRecorder, Stage};
+use model::ModelLoadMonitor;
 use next_word::NextWordMonitor;
 pub use next_word::NextWordPhase;
 use presenting::Notice;
@@ -92,6 +94,9 @@ pub struct Host {
 
     /// 上次把学习数据落盘的时间；激活期间的定时器按 [`LEARNING_FLUSH_INTERVAL`] 再刷一次。
     pub last_flush: std::time::Instant,
+
+    /// 按键延迟打点，每分钟汇一行日志。
+    pub latency: LatencyRecorder,
 
     /// 当前 Predictor 是按哪份 `[predict]` 建的；配置没变就不重建（重建会起新线程、丢缓存）。
     applied_predict: PredictConfig,
@@ -185,8 +190,8 @@ pub struct Host {
     /// 连通性测试的轮询定时器。
     cloud_test_monitor: CloudTestMonitor,
 
-    /// 本地整句模型的防抖与轮询定时器。
-    rescore: RescoreMonitor,
+    /// 等本地整句模型后台加载的定时器。
+    model_watch: ModelLoadMonitor,
 
     /// 正在后台加载的模型；加载完接到 Engine 上就清掉。
     model_loader: Option<

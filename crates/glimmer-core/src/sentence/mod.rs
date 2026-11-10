@@ -30,6 +30,8 @@ mod text_segment;
 mod user_ngram;
 mod viterbi;
 
+use crate::english::NgramHistory;
+
 pub use context::Context;
 pub use conversion::Conversion;
 pub use interpolation::Interpolation;
@@ -76,6 +78,12 @@ pub const TRIGRAM_DISCOUNT: f64 = 2.0;
 /// 人多半在短语的边上分段上屏，新一段的开头既像接续、也像新起一句；全按接续算时，静态二元表里见过的
 /// 「前词 → 的 / 是」会压过没见过接续的实词（`dizhi` 出 的只、`danqian` 出 但前），全按句首算又白丢了上文。
 pub const INITIAL_CONTEXT_WEIGHT: f64 = 0.5;
+
+/// 没有上文时第一个词有多大成分按「句首」算，其余按一元概率（与位置无关的词频）算：`ln(w·P(词|句首) + (1−w)·P(词))`。
+/// 输入法眼里的「没有上文」多半不是真的句首：挪了光标、切了应用、应用给不出前文都落到这里，
+/// 而语料里的句首概率偏向书面语的开头（`xianshi` 出 现时 而不是 显示，`dianji` 出 电击 而不是 点击）。
+/// 1 为全按句首算（2026-11-10 以前的行为）。
+pub const START_WEIGHT: f64 = 1.0;
 
 /// 路径上每个词扣多少分（词插入代价）：同一段拼音，词少的读法更可信。二元模型把句子拆得越碎，
 /// 每一步越容易碰上「见过的高频接续」（笔 → 给、点 → 是），几个单字连起来会压过一个整词（笔记、电视）。
@@ -126,6 +134,36 @@ pub fn fallback_log_prob(frequency: u32, log_total: f64) -> f64 {
     (f64::from(frequency) + 1.0).ln() - log_total + FALLBACK_PENALTY
 }
 
+/// 静态模型的 `log P(word | context)`；模型不认识这个词返回 `None`。
+///
+/// 句首单独处理：按 [`Interpolation::start_weight`] 把 `P(词 | 句首)` 与一元概率混起来（见 [`START_WEIGHT`]），
+/// 权重为 1 时就是 `P(词 | 句首)`，与不混逐位相同。
+pub(crate) fn static_log_prob(
+    model: &dyn LanguageModel,
+    interpolation: Interpolation,
+    context: Context<'_>,
+    word: &str,
+) -> Option<f64> {
+    let conditional = model.log_prob(context, word)?;
+    let weight = interpolation.start_weight.clamp(0.0, 1.0);
+    if context != Context::START || weight >= 1.0 {
+        return Some(conditional);
+    }
+    let unigram = model
+        .log_probs(NgramHistory::Unknown, &[word])
+        .first()
+        .copied()
+        .flatten();
+    Some(unigram.map_or(conditional, |unigram| mix_log(weight, conditional, unigram)))
+}
+
+/// `ln(w·e^a + (1−w)·e^b)`：两个 log 概率按权重在概率上混。
+pub(crate) fn mix_log(weight: f64, a: f64, b: f64) -> f64 {
+    (weight * a.exp() + (1.0 - weight) * b.exp())
+        .max(f64::MIN_POSITIVE)
+        .ln()
+}
+
 /// `log P(word | context)`：先问静态模型（看前两个词、自己按上下文回退，不认识就用 `fallback`），再与个人 n-gram 插值。
 /// 整句路径上的每一步和词级排序的上下文得分都用它。
 ///
@@ -142,7 +180,7 @@ pub fn transition_log_prob(
     fallback: f64,
     reading: f64,
 ) -> f64 {
-    match model.log_prob(context, word) {
+    match static_log_prob(model, personal.interpolation, context, word) {
         Some(base) => personal.blend(context, word, base) - reading,
         None => personal.blend(context, word, fallback),
     }

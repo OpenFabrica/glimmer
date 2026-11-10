@@ -34,6 +34,9 @@ pub struct CandidateWindow {
     /// 当前外观（跟随系统时为 `None`）；换面板时要重设。
     appearance: Option<Retained<NSAppearance>>,
 
+    /// 面板正排在前面（上次 `show` 之后没 `hide` 过）：这期间不用每帧再排前、再查 Space。
+    shown: bool,
+
     /// 用来取屏幕尺寸。
     mtm: MainThreadMarker,
 }
@@ -46,6 +49,7 @@ impl CandidateWindow {
             panel,
             view,
             appearance: None,
+            shown: false,
             mtm,
         }
     }
@@ -58,7 +62,18 @@ impl CandidateWindow {
         }
         let size = self.view.set_frame(&frame);
         let origin = self.place(size, anchor);
-        self.panel.setFrame_display(NSRect::new(origin, size), true);
+        let target = NSRect::new(origin, size);
+        // 位置与尺寸没变（多数重排帧、同宽的下一键）就只重画内容，不让窗口服务器再摆一次窗口
+        if self.panel.frame() == target {
+            self.view.displayIfNeeded();
+        } else {
+            self.panel.setFrame_display(target, true);
+        }
+        // 一段组句里面板一直在前面：排前与查 Space 都要找窗口服务器，只在从收起到显示的那一帧做
+        if self.shown {
+            return;
+        }
+        self.shown = true;
         self.order_front_on_active_space();
         if !self.panel.isVisible() {
             tracing::warn!(?anchor, ?origin, "候选窗口 orderFront 之后仍不可见");
@@ -72,7 +87,8 @@ impl CandidateWindow {
         }
     }
 
-    pub fn hide(&self) {
+    pub fn hide(&mut self) {
+        self.shown = false;
         self.panel.orderOut(None);
     }
 

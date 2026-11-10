@@ -30,21 +30,25 @@ pub fn is_syllable_prefix(s: &str) -> bool {
 /// `text` 能否切成每个音节都完整的拼音。只回答是否，不产生切分、不分配音节：
 /// 纠错要对上千个变体逐个问这个问题，先用它过滤，剩下的几个再做真正的切分。只认小写字母。
 pub fn is_fully_segmentable(text: &str) -> bool {
+    !text.is_empty() && complete_prefix_len(text) == text.len()
+}
+
+/// 只使用完整音节能到达的最远字节位置；长串纠错据此定位第一个断点。
+pub(crate) fn complete_prefix_len(text: &str) -> usize {
     let n = text.len();
-    if n == 0 {
-        return false;
-    }
     let mut reachable = vec![false; n + 1];
     reachable[0] = true;
+    let mut furthest = 0;
     for start in 0..n {
         if !reachable[start] {
             continue;
         }
         for len in SYLLABLE_TRIE.matches(&text[start..]).lengths() {
             reachable[start + len] = true;
+            furthest = furthest.max(start + len);
         }
     }
-    reachable[n]
+    furthest
 }
 
 /// 切分上限。简拼让歧义切分数量指数增长，每个位置只保留这么多种最优切分。

@@ -5,7 +5,6 @@ mod tables;
 use std::collections::BTreeMap;
 
 use foldhash::HashMap;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use glimmer_core::sentence::{Context, UserNgram};

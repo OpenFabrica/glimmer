@@ -3,7 +3,6 @@
 //! 启动、菜单开关、切回输入法时的热加载都从这里拿 `Config`，壳只认这一份。
 //! 解析失败不让输入法退出（输入优先于一切附加功能）：保留上一份能用的配置，把错误留给菜单显示。
 
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 

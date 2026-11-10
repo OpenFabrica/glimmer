@@ -210,12 +210,14 @@ impl Host {
     /// 没有新数据时 flush 是空操作（各表按 dirty 位判断），不会每分钟碰一次磁盘。
     pub fn tick(&mut self) {
         self.reload_config_if_changed();
+        self.latency.report_if_due();
         let learned = self.engine.poll_glosses();
         if learned > 0 {
             tracing::info!(learned, "释义兜底写入个人释义表");
         }
         if self.last_flush.elapsed() >= LEARNING_FLUSH_INTERVAL {
-            self.engine.flush_learning();
+            // 这一刻用户可能正在打字：只在这里序列化，fsync 交给后台线程
+            self.engine.flush_learning_deferred();
             self.last_flush = std::time::Instant::now();
         }
     }

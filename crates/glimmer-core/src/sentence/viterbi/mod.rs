@@ -14,8 +14,8 @@ use node::Node;
 
 use super::{
     BEAM_WIDTH, CodeLattice, Context, Conversion, LanguageModel, Lattice, MIN_PARTIAL_LETTERS,
-    Personal, Search, SentenceWord, SpanCache, SyllableLattice, fallback_log_prob,
-    transition_log_prob,
+    Personal, Search, SentenceWord, SpanCache, SyllableLattice, fallback_log_prob, mix_log,
+    static_log_prob, transition_log_prob,
 };
 use crate::ranking::weight_bonus;
 
@@ -415,13 +415,14 @@ fn initial_log_prob(
     word: &str,
     fallback: f64,
 ) -> f64 {
-    let fresh = model.log_prob(Context::START, word).unwrap_or(fallback);
+    let fresh =
+        static_log_prob(model, personal.interpolation, Context::START, word).unwrap_or(fallback);
     let weight = personal.interpolation.initial_weight.clamp(0.0, 1.0);
     if initial.previous.is_none() || weight <= 0.0 {
         return fresh;
     }
     let following = model.log_prob(initial, word).unwrap_or(fallback);
-    mix(weight, following, fresh)
+    mix_log(weight, following, fresh)
 }
 
 /// 一段拼音第一个词的路径得分：同 [`initial_log_prob`] 的混法，两种读法各自先与个人 n-gram 插值再混。
@@ -440,14 +441,7 @@ fn initial_step(
         return fresh;
     }
     let following = transition_log_prob(model, personal, initial, word, fallback, reading);
-    mix(weight, following, fresh)
-}
-
-/// `ln(w·e^a + (1−w)·e^b)`。
-fn mix(weight: f64, a: f64, b: f64) -> f64 {
-    (weight * a.exp() + (1.0 - weight) * b.exp())
-        .max(f64::MIN_POSITIVE)
-        .ln()
+    mix_log(weight, following, fresh)
 }
 
 /// 按得分降序只留束宽条。

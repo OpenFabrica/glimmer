@@ -19,6 +19,17 @@ pub enum Edit {
 }
 
 impl Edit {
+    /// 把局部修复的位置换算到原始完整输入。
+    pub(crate) fn shifted(mut self, offset: usize) -> Self {
+        match &mut self {
+            Self::Substitute { index, .. }
+            | Self::Delete { index, .. }
+            | Self::Insert { index }
+            | Self::Transpose { index, .. } => *index += offset,
+        }
+        self
+    }
+
     /// 纠正后串开头 `corrected_len` 个字母对应原串开头多少个字母：候选按纠正后的音节消耗拼音，
     /// 消耗掉的原串长度要按这处编辑换算回去。
     pub fn to_original(&self, corrected_len: usize) -> usize {

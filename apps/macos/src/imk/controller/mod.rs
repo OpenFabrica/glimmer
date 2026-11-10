@@ -6,6 +6,7 @@
 use objc2::rc::{Allocated, Retained};
 use objc2::runtime::{AnyObject, Sel};
 use std::cell::RefCell;
+use std::time::Instant;
 
 use glimmer_core::{Candidate, QUESTION_PREFIX};
 use objc2::{DefinedClass, define_class, msg_send, sel};
@@ -15,7 +16,7 @@ use objc2_input_method_kit::{IMKInputController, IMKServer};
 
 use super::{TextClient, catch_panic, modifiers, recover_from_panic, secure_input};
 use crate::candidates::Preedit;
-use crate::host;
+use crate::host::{self, Stage};
 use crate::menubar;
 
 mod commit;
@@ -70,12 +71,15 @@ define_class!(
             match (event, client) {
                 (Some(event), Some(client)) => {
                     let client = TextClient::new(client);
+                    host::with(|h| h.latency.begin_key(event.timestamp()));
                     // panic 拦下后把缓冲区原样上屏，这个按键交还给应用
-                    catch_panic("handleEvent", || self.dispatch_event(event, client))
+                    let handled = catch_panic("handleEvent", || self.dispatch_event(event, client))
                         .unwrap_or_else(|| {
                             recover_from_panic(Some(client));
                             false
-                        })
+                        });
+                    host::with(|h| h.latency.end_key());
+                    handled
                 }
                 _ => false,
             }
@@ -258,8 +262,11 @@ impl GlimmerInputController {
         let english = modifiers::english_mode();
         // 终端、编辑器这类应用（`[apps] english_candidates_off`）里英文模式是纯直通
         let english_candidates = english
-            && host::with(|h| h.english_candidates_in(client.bundle_identifier().as_deref()))
-                .unwrap_or(false);
+            && host::with(|h| {
+                let application = h.engine.application().map(str::to_owned);
+                h.english_candidates_in(application.as_deref())
+            })
+            .unwrap_or(false);
         // 英文模式结束（或候选开关关了）：敲的字母先原样上屏，别把它们当拼音
         if composing
             && !english_candidates
@@ -581,18 +588,22 @@ impl GlimmerInputController {
         })
         .unwrap_or(false);
         let before = if wants_context && !secure_input::enabled() {
-            Some(
-                client
-                    .surrounding_text(RESCORE_LOOKBACK, 0)
-                    .map(|text| text.before),
-            )
+            let started = Instant::now();
+            let before = client
+                .surrounding_text(RESCORE_LOOKBACK, 0)
+                .map(|text| text.before);
+            host::with(|h| h.latency.add(Stage::Read, started.elapsed()));
+            Some(before)
         } else {
             None
         };
         let Some((marked, cursor, inline)) = host::with(|h| {
+            let started = Instant::now();
             if let Some(before) = before {
                 h.engine.set_surrounding_before(before);
             }
+            // 上一键请求的神经分可能已经回来、而回主线程的通知还在路上：先收进缓存，这次查询就用得上
+            h.engine.poll_rescoring();
             // 查询失败（整段切不动）时退回显示原始字母
             let mut marked = h.engine.composition().text().to_owned();
             let mut cursor = h.engine.composition().cursor();
@@ -609,17 +620,20 @@ impl GlimmerInputController {
                 })
                 .unwrap_or_default();
             h.reset_session(preedit, candidates);
-            h.schedule_rescoring();
+            h.latency.add(Stage::Query, started.elapsed());
+            h.request_rescoring();
             (marked, cursor, h.preedit_mode.inline())
         }) else {
             return;
         };
         // 配置成只在候选窗口显示拼音时，应用里不放 marked text（光标位置仍按插入点取）
+        let started = Instant::now();
         if inline {
             client.set_marked_text(&marked, cursor);
         } else {
             client.set_marked_text("", 0);
         }
+        host::with(|h| h.latency.add(Stage::Write, started.elapsed()));
         // 先发联想再画：发出去就留好云端槽位，画出来的第一帧本地候选就已经在最终位置
         if !marked.is_empty() {
             let candidates = host::with(|h| h.session.layout.local().to_vec()).unwrap_or_default();
@@ -648,10 +662,15 @@ impl GlimmerInputController {
 
     /// 记下光标位置并按会话状态重画候选窗口。
     fn render(&self, client: TextClient<'_>) {
+        let started = Instant::now();
         let anchor = client.caret_rect();
         host::with(|h| {
+            h.latency.add(Stage::Read, started.elapsed());
             h.anchor = anchor;
+            let started = Instant::now();
             h.render();
+            h.latency.add(Stage::Show, started.elapsed());
+            h.latency.mark_refreshed();
         });
     }
 
@@ -708,10 +727,16 @@ impl GlimmerInputController {
         }
     }
 
-    /// 每个键都问一次应用标识（activateServer 时进程刚拉起可能还拿不到），变了才告诉 Engine、刷新「英 / 英+」。
+    /// 应用标识在 activateServer 时取过；那时进程刚拉起可能还拿不到，所以还没有时每个键补问一次，问到了告诉 Engine、刷新「英 / 英+」。
+    /// 已经有了就不再问：同一个会话里它不会变，而每问一次都是一趟进程间往返。
     fn note_application(&self, client: &TextClient<'_>) {
+        if host::with(|h| h.engine.application().is_some()).unwrap_or(true) {
+            return;
+        }
+        let started = Instant::now();
         let app = client.bundle_identifier();
         host::with(|h| {
+            h.latency.add(Stage::Read, started.elapsed());
             if h.engine.application() != app.as_deref() {
                 h.engine.set_application(app);
                 h.sync_english_assist_indicator();

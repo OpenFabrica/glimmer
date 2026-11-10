@@ -8,7 +8,8 @@ use glimmer_core::sentence::{LanguageModel, segment_text};
 use super::pair::{MAX_CONTEXT_CHARS, Pair};
 use super::transcribe::Transcriber;
 
-/// 一段至少几个字：单字段只有词级候选，不经过整句转换。
+/// 一段至少几个字：单字段只有词级候选，不经过整句转换。一词一段（`--eval-chunk 1`）时不设这个下限：
+/// 那一档量的就是词级首选，单字（`ta` 她 / 他）正是要看的。
 const MIN_CHUNK_CHARS: usize = 2;
 
 /// 把 `pair` 按语言模型切词，每 `words` 个词一段；每段的上文 = 原上文 + 同句里前面各段的原文。
@@ -27,7 +28,8 @@ pub fn split(
     let mut before = pair.context.clone();
     for group in segmented.chunks(words.max(1)) {
         let text: String = group.concat();
-        if text.chars().count() >= MIN_CHUNK_CHARS
+        let minimum = if words <= 1 { 1 } else { MIN_CHUNK_CHARS };
+        if text.chars().count() >= minimum
             && let Some(pinyin) = transcriber.transcribe(&text, model)
         {
             chunks.push(Pair {

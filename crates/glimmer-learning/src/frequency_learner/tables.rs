@@ -1,6 +1,5 @@
 //! 各张表的路径、加载、保存与重建：用户词、按输入串的选择、个人英文词、个人敲错表、个人 n-gram。
 
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use foldhash::HashMap;

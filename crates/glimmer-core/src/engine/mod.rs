@@ -31,9 +31,9 @@ mod translator;
 mod vocabulary;
 
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-use glimmer_dictionary::{Dictionary, Match, Misspellings, WordList};
+use glimmer_dictionary::{Dictionary, Misspellings, WordList};
 
 pub use alignment::Alignment;
 pub use annotation::AnnotationReport;
@@ -52,6 +52,7 @@ pub use prediction::{
     Predictor, SurroundingText,
 };
 pub use punctuation_mode::PunctuationMode;
+pub use rescoring::RescoreNotifier;
 
 pub use query::Query;
 pub use session::EngineSession;
@@ -62,16 +63,15 @@ pub use vocabulary::{
     FRESH_UNTIL, LevelCount, NoVocabularyTracker, VocabularySummary, VocabularyTracker,
 };
 
-use crate::candidate::{Candidate, CandidateKind, CandidateList, Language};
+use crate::candidate::{Candidate, Language};
 use crate::composition::Composition;
-use crate::correction::{self, Correction, TypoCosts, typo};
+use crate::correction::{Correction, TypoCosts};
 use crate::emoji::EmojiTable;
 use crate::english;
-use crate::fuzzy::{Expanded, FuzzyRules};
+use crate::fuzzy::FuzzyRules;
 use crate::history::InputHistory;
 use crate::parser::{self, ParseError, Segmentation};
 use crate::punctuation::Punctuation;
-use crate::ranking::{self, Scored};
 use crate::sentence::{
     self, Conversion, Interpolation, LanguageModel, NoLanguageModel, Personal, ReadingShare,
     SentenceScorer,
@@ -181,6 +181,9 @@ pub struct Engine {
     /// 异步重打分：后台线程里的打分器，壳在停顿后送任务、轮询结果（见 [`rescoring`]）。
     rescorer: Option<rescoring::RescoreWorker>,
 
+    /// 异步打分线程每打完一批调一次的通知；起线程时带走（见 [`Engine::set_rescoring_notifier`]）。
+    rescore_notifier: Option<rescoring::RescoreNotifier>,
+
     /// 「前文 + 整句文本 → 神经分」缓存，同步与异步打分共用。
     neural_cache: std::cell::RefCell<rescoring::NeuralCache>,
 
@@ -193,6 +196,9 @@ pub struct Engine {
 
     /// 只有路径分与最优路径差距在这么多 nat 以内的路径才参与重排：差距大的多半是个人 n-gram 拉开的，通用模型不该翻盘。
     neural_margin: f64,
+
+    /// 单音节输入按上文重排同音字的门槛（nat，[`NEURAL_SINGLE_MARGIN`]）：模型给的分领先现在的第一个这么多才换；`None` 为不重排。
+    neural_single_margin: Option<f64>,
 
     /// 神经重打分最多看前几条路径（[`RESCORE_PATHS`]）；只有评测调参会改（`set_rescore_paths`）。
     rescore_paths: usize,
@@ -403,6 +409,11 @@ pub const NEURAL_WEIGHT: f64 = 0.5;
 /// 神经重打分的缺省门槛（nat）：路径分落后最优路径超过这么多的不参与重排。缺省不设（4 nat 试过没帮助），留作调参的旋钮。
 pub const NEURAL_MARGIN: f64 = f64::INFINITY;
 
+/// 单音节输入（`ta` / `shui`）按上文重排同音字的门槛（nat）：模型给的分领先现在的第一个至少这么多才换。
+/// 2026-11-10 在 docs 集一词一段评测上扫过 0 / 1 / 2 / 4（开头 1200 句，首选 82.0% / 82.8% / 82.4% / 81.2%，不重排 79.9%），
+/// 取 1；另取末尾 1500 句验证：83.4% → 86.9%，单字修好 524、弄坏 251。
+pub const NEURAL_SINGLE_MARGIN: f64 = 1.0;
+
 /// 前文取多长：壳往光标前读这么多个字符，Core 这一侧神经重打分也按它截。
 pub const RESCORE_CONTEXT_CHARS: usize = 64;
 
@@ -442,10 +453,12 @@ impl Engine {
             language_model: Box::new(NoLanguageModel),
             sentence_scorer: None,
             rescorer: None,
+            rescore_notifier: None,
             neural_cache: std::cell::RefCell::new(rescoring::NeuralCache::default()),
             surrounding: None,
             neural_weight: NEURAL_WEIGHT,
             neural_margin: NEURAL_MARGIN,
+            neural_single_margin: Some(NEURAL_SINGLE_MARGIN),
             rescore_paths: RESCORE_PATHS,
             interpolation: Interpolation::DEFAULT,
             typo_costs: TypoCosts::DEFAULT,

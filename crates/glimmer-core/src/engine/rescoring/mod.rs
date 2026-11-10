@@ -18,6 +18,7 @@ use super::*;
 
 pub(crate) use cache::NeuralCache;
 pub(crate) use unit::PathUnit;
+pub use worker::RescoreNotifier;
 pub(crate) use worker::RescoreWorker;
 
 impl Engine {
@@ -125,6 +126,12 @@ impl Engine {
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
         self.last_rescored.set(true);
+    }
+
+    /// 给异步打分线程挂一个「打完一批」的通知（[`RescoreNotifier`]）。要在 [`Self::set_async_sentence_scorer`] 之前设：
+    /// 线程起来时把它带走，之后再设只对下一次接上的打分器生效。
+    pub fn set_rescoring_notifier(&mut self, notifier: Option<RescoreNotifier>) {
+        self.rescore_notifier = notifier;
     }
 
     /// 最近一次查询里有整句路径还没拿到神经分：壳该在用户停顿后调 [`Self::request_rescoring`]。

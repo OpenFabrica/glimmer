@@ -194,6 +194,12 @@ impl Engine {
         self.translator.flush();
     }
 
+    /// 同 [`Self::flush_learning`]，但 fsync 与改名交给后台线程，调用方不等磁盘。
+    /// 壳在激活期间定时保存时用：那一刻用户可能正在打字。停用输入法、进程退出前仍用 [`Self::flush_learning`]。
+    pub fn flush_learning_deferred(&mut self) {
+        crate::storage::deferred(|| self.flush_learning());
+    }
+
     /// 词库 / 用户词 / 学习数据变了，整句格子候选与记下的首选切分全部作废。
     pub(super) fn forget_span_cache(&self) {
         self.span_cache.borrow_mut().clear();

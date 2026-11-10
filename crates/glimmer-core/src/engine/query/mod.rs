@@ -1,8 +1,23 @@
 //! 候选生成：按模式分派查询，整句转换与词级查找，位置展开。
 
-use super::*;
-use crate::engine::rescoring::PathUnit;
+use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
+use glimmer_dictionary::Match;
+
+use crate::candidate::{Candidate, CandidateKind, CandidateList};
+use crate::correction;
+use crate::engine::{
+    ENGLISH_MODE_CANDIDATES, Engine, Learner, MAX_CANDIDATES, Timings, abbreviated_count,
+    choice_key, is_raw, pattern_key, segment_longest_prefix,
+};
+use crate::english;
+use crate::parser::{self, ParseError, Segmentation};
+use crate::ranking::{self, Scored};
+use crate::{sentence, shortcut};
+
+mod context_word;
+mod conversion;
 mod english_tail;
 mod mixed;
 mod result;
@@ -567,7 +582,7 @@ impl Engine {
 
     /// 整段拼音的整句候选：最优切分至少两个音节、且最优路径不止一个词时才有（通常排第一，空格上屏的就是它）。
     /// 整段本身就是词库里的词时不重复；有音节没转成字的不算句子。
-    /// 词级候选里已有同文本同读音的候选时不出（那条留在词级排序给它的位置），同文本不同读音的从 `items` 里去掉。
+    /// 词级已有同文本同读音时不重复插入；上文神经分就绪可提升完整词。同文本不同读音的从 `items` 去掉。
     ///
     /// 返回的布尔是「整词让位」：整段按敲的原样正好是一个词，而整句领先它不到 [`Interpolation::whole_word_margin`](crate::sentence::Interpolation::whole_word_margin)，
     /// 整句该排在第一个词后面（`shangyiye` 上一页 在前、上衣也 在后）。
@@ -578,6 +593,10 @@ impl Engine {
         typos: bool,
     ) -> Option<(Candidate, bool)> {
         if best.syllables.len() < 2 {
+            // 单音节没有整句路径：接了模型时按上文重排同音字
+            if best.syllables.first().is_some_and(|s| s.complete) {
+                self.promote_contextual_single(items);
+            }
             return None;
         }
         let mut paths = self.convert_sentence_paths(&best.patterns(), typos, false, true);
@@ -603,6 +622,7 @@ impl Engine {
         if conversion.has_placeholder() {
             return None;
         }
+        self.promote_contextual_word(items, &conversion);
         // 整段本来就是一个词时不出整句；但路径靠敲错变体把整段读成的一个词（`meiganxi` → 没关系）是噪声信道的判断，
         // 词级查询按原样查不到它，作为普通词候选插到最前。只读了一部分（末尾没打完的音节没算进去）的不插
         let kind = if conversion.word_count() >= 2 {
@@ -613,7 +633,7 @@ impl Engine {
             return None;
         };
         // 词级候选里已经有同样的文本：读音也相同就是同一个候选，不重复插、词留在词级排序给它的位置
-        //（先是 / 有的 这种整句恰好拼成一个词的，词级排序更可信）；读音不同的是按别的读音对上的词
+        //（有上文且神经分就绪时，上面已采用完整词重排）；读音不同的是按别的读音对上的词
         //（云端学来的错读音用户词 `我的 wo di` 靠敲错变体对上 `wode`），那条不是这个候选，去掉它，整句以正确读音顶上
         if let Some(index) = items.iter().position(|c| c.text == conversion.text) {
             if items[index].syllables == conversion.syllables {
@@ -647,121 +667,6 @@ impl Engine {
             },
             yields,
         ))
-    }
-
-    /// 跑一次整句转换：主词库 + 用户词（含模糊音与敲错写法，命中的按代价扣分），静态语言模型与个人 n-gram 插值，用户选择次数加分。
-    /// `typos` 为假时不加敲错边。
-    pub(super) fn convert_sentence(
-        &self,
-        patterns: &[glimmer_dictionary::SyllablePattern<'_>],
-        typos: bool,
-    ) -> Option<Conversion> {
-        self.convert_sentence_with(patterns, typos, false)
-    }
-
-    /// 同 [`Self::convert_sentence`]，`whole` 为真时末尾单字母也读（[`sentence::Search::keep_partial`]），只给比分用。
-    /// 接了神经重打分器时取前几条路径（按音节数定，见 [`MIN_RESCORE_PATHS`]），按「路径分 + λ·(神经分 − 静态分)」重排（[`Self::rescore_paths`]）：
-    /// 神经分替换的是静态二元模型那部分判断，个人 n-gram 插值、用户加分、敲错代价原样保留，尺度也不变（纠错代价等常数照旧适用）。
-    /// 返回重排后的第一条（`score` 换成重排后的分，好与别的读法比）；只有一条路径或模型还没给分时原样返回。
-    pub(super) fn convert_sentence_with(
-        &self,
-        patterns: &[glimmer_dictionary::SyllablePattern<'_>],
-        typos: bool,
-        whole: bool,
-    ) -> Option<Conversion> {
-        self.convert_sentence_paths(patterns, typos, whole, false)
-            .into_iter()
-            .next()
-    }
-
-    /// 同 [`Self::convert_sentence_with`]，但返回重排后的全部路径（第一条最好）。
-    /// `whole_word` 为真时，「整段只是一个词、按敲的原样读」的最优读法不在前几条里也带上（[`sentence::Search::whole_word`]），
-    /// 给整句与整词比分用；它与别的路径一起参加神经重排，比的是同一把尺子上的分。
-    pub(super) fn convert_sentence_paths(
-        &self,
-        patterns: &[glimmer_dictionary::SyllablePattern<'_>],
-        typos: bool,
-        whole: bool,
-        whole_word: bool,
-    ) -> Vec<Conversion> {
-        let dictionaries = self.all_dictionaries();
-        let expanded = self.expand_positions(patterns, typos);
-        let k = if self.has_sentence_scorer() {
-            (patterns.len() * RESCORE_PATHS_PER_SYLLABLE)
-                .max(MIN_RESCORE_PATHS)
-                .min(self.rescore_paths)
-        } else {
-            1
-        };
-        // 上文取上屏链：分段打、或先选了前面的词之后，剩下这段的第一个词接着前面的词算，不当句首
-        let search = sentence::Search {
-            keep_partial: whole,
-            paths: k,
-            initial: self.context(),
-            protected_extra: self.typo_costs.protected_extra,
-            reading: Some(self.reading_share()),
-            whole_word,
-        };
-        let mut paths = sentence::convert_paths(
-            &dictionaries,
-            &expanded.positions(),
-            search,
-            &*self.language_model,
-            self.personal(),
-            |text| self.learner.weight(text),
-            |index, syllable| expanded.cost(index, syllable),
-            &mut self.span_cache.borrow_mut(),
-        );
-        // 与最优路径差得太远的不参与：那种差距多半是个人 n-gram 拉开的
-        if paths.len() > 1 {
-            let floor = paths[0].score - self.neural_margin;
-            paths.retain(|p| p.score >= floor);
-            self.rescore_paths(&mut paths, PathUnit::Syllables);
-        }
-        paths
-    }
-
-    /// 每个位置的写法：敲的原样、模糊音，再加音节级敲错变体（`correction::typo`）当带代价的边，
-    /// 代价按类别定、按个人敲错表打折。太短的输入（不到 [`correction::MIN_LETTERS`]）、双拼、非末尾带简拼的切分不加敲错变体：
-    /// 短串一处编辑几乎总能凑出别的词，双拼敲错一键换掉的是整个声母 / 韵母。不完整的位置（简拼、前缀）本来就按前缀查，不加。
-    pub(super) fn expand_positions(
-        &self,
-        patterns: &[glimmer_dictionary::SyllablePattern<'_>],
-        typos: bool,
-    ) -> Expanded {
-        let mut expanded = self.fuzzy.expand(patterns);
-        if !typos {
-            return expanded;
-        }
-        let letters: usize = patterns.iter().map(|p| p.text.len()).sum();
-        // 非末尾有简拼 / 残缺音节的切分（`kai f a`）本来就不是用户敲的原话，不在它上面再猜敲错
-        let inner_abbreviated = patterns
-            .iter()
-            .take(patterns.len().saturating_sub(1))
-            .any(|p| !p.complete);
-        if self.shuangpin.is_some() || letters < correction::MIN_LETTERS || inner_abbreviated {
-            return expanded;
-        }
-        for (index, pattern) in patterns.iter().enumerate() {
-            if !pattern.complete {
-                continue;
-            }
-            for (text, kind) in typo::variants(pattern.text) {
-                let accepted = self.learner.typo_count(pattern.text, text);
-                expanded.push_alternative(index, text, self.typo_costs.typo_cost(*kind, accepted));
-            }
-        }
-        expanded
-    }
-
-    /// 本地整句转换把最优切分转成的汉字，给云端当参考（问字模式里就是问题的汉字形式）；转不出或有占位音节为空。
-    pub(super) fn local_guess(&self, segmentations: &[Segmentation]) -> String {
-        segmentations
-            .first()
-            .and_then(|best| self.convert_sentence(&best.patterns(), true))
-            .filter(|conversion| !conversion.has_placeholder())
-            .map(|conversion| conversion.text)
-            .unwrap_or_default()
     }
 
     /// 主词库与用户词一起查（每个位置多种写法）。用户词是用户自己选过的（云联想接受的词等），排序上靠 weight 自然靠前。

@@ -27,6 +27,8 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
 
 ## crates/glimmer-core
 
+文字准确率增量改进见 [独立验收记录](input-accuracy.md)：`correction/local.rs` 对 25–128 字母断点附近做单处修复，`engine/query/context_word.rs` 在有上文且神经分齐备时提升完整词。共用整句装配位于 `engine/query/conversion.rs`。筛词与成分语言概率校准另作数据实验，不覆盖 `data/generated/`。
+
 模块：`composition` / `parser` / `correction`（拼写纠错：整段一处编辑的候选纠正 + `typo` 音节级敲错变体表，后者进整句词图当带代价的边）/
 `candidate` / `ranking` / `shortcut` / `sentence` / `fuzzy` / `shuangpin`（双拼：四套方案键位表、键 → 全拼解码与消耗换算）/ `zhuyin`（大千注音：键 → 注音符号 → 拼音，`[general] zhuyin` 开关，声调只判音节完整不进查询）/
 `wubi`（五笔码表方案，`Engine::set_wubi(Option<Scheme>)`；与拼音侧 `Engine::set_phonetic(bool)` 是**两条独立的轴**——只用形码（拼音侧关）时双拼 / 注音 / 整句 / 纠错 / 模糊音 / 中英混输 / 快捷候选 / 组句联想全部让位，`v` `u` 是编码键，只剩 `?` 问字；两边都开是混输，见下；
@@ -71,6 +73,7 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
   - **接上文**：`initial` 取 `Engine::context()`（`engine/surrounding/`：**上屏链上有词就用链，链是空的才用壳给的应用光标前文，都没有才当句首**；
     链上的词是用户亲手选的、还带音节，且壳只在一段组句起头读一次前文，这段里后来上屏的词不在前文里），一段拼音的第一个词按 `ln(w·P(词|上文) + (1−w)·P(词|句首))` 算（`viterbi::initial_step`，静态模型与个人 n-gram 两种读法各自插值后再混），
     `w` = `INITIAL_CONTEXT_WEIGHT` 0.5（`Interpolation::initial_weight`，`--tune initial=`）；第二个词的个人三元前二词也接 `initial.previous`。全按接续算时「前词 → 的」压过实词（`dizhi` 出 的只）。
+    没有上文时 `static_log_prob` 可按 `START_WEIGHT`（`Interpolation::start_weight`，`--tune start=`）把 `P(词|句首)` 与一元概率混起来；缺省 1（全按句首），2026-11-10 扫过 0–1 是平的，没采用，旋钮留着。
     `Engine::set_surrounding_before(Some(前文))` 是壳送应用光标前文的入口：按末尾连续汉字切出最后两个词存成 `SurroundingBefore`，
     只在文本变了时切一次；词级排序（`query/mod.rs`）与五笔整句也用同一个 `Engine::context()`，学习记的转移仍只看上屏链。
     `Engine::seed_chain(光标前文)` 是另一条路：直接把切出来的词摆进链（不学习、不写日志），整句评测的 `chain` 口径用它。数字见 `long-sentence.md`。
@@ -210,7 +213,7 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
 - `VocabularyBook`：词汇记录（`user-vocab.tsv`，Core `VocabularyTracker` trait 的实现：学习语言的每条译词看到过几轮 / 上屏过 / ⌥+数字 打出过几次；Core 私密输入统一跳过曝光和提交写入，但仍可读取已有记录用于排序和生词标记；
   Engine `annotate` 据此填 `Sense::fresh`，看到轮次不到 `FRESH_UNTIL` = 3 的译词壳里画橙色；「看到」按上屏那一刻屏幕上那一页算，壳每次画完 `Engine::note_displayed` 告知当前页）。
 - 各表落盘走 Core `storage::write_atomic`（临时文件 + fsync + 改名），加载按行容错（坏行警告跳过，真读不了壳退回内存学习），
-  壳激活期间每 60 秒 `Engine::flush_learning`；IMK 回调边界 `imk::catch_panic` 拦 panic、缓冲区字母原样上屏（见 architecture.md「崩溃不丢」）。
+  壳激活期间每 60 秒 `Engine::flush_learning_deferred`（`storage::deferred`：序列化在主线程，fsync 与改名在 `glimmer-storage` 写线程；之后任何一次当场写先等它写完，新旧不会写反；停用输入法时仍是当场写的 `flush_learning`）；IMK 回调边界 `imk::catch_panic` 拦 panic、缓冲区字母原样上屏（见 architecture.md「崩溃不丢」）。
 
 ## crates/glimmer-predict
 
@@ -251,10 +254,11 @@ Engine 侧在 `engine/rescoring/`：接了打分器就取 Viterbi 的前几条�
 前几条是真的前 k 条：词图上每个节点留前 k 种走法（`sentence/viterbi/arrival.rs` 的 `Arrival`，回指带「接的是前驱的第几种走法」），只要一条时与只留最优回指逐位相同；
 以前只留最优回指，「前 k 条」只是 k 个句尾词各自的最优链，句子中间全一样。
 第二轮（`rescoring/combination.rs`）：各条路径相对词级最优路径净赚、互不重叠的替换拼成一条新路径，得分按可加估、再拿神经分一起排；异步时它的分晚一拍，
-壳收到第一轮的分重查之后 `rescoring_pending()` 又为真，要接着 `request_rescoring`（mac `poll_rescoring`、Server `tick`、CLI `rescoring::settled` 都这么做）。
+壳收到第一轮的分重查之后 `rescoring_pending()` 又为真，要接着 `request_rescoring`（mac `receive_rescoring`、Server `tick`、CLI `rescoring::settled` 都这么做）。
 每条路径按 `路径分 + λ·(神经分 − 静态二元分)` 重排（λ `NEURAL_WEIGHT` 0.5，
 个人 n-gram / 用户加分 / 代价不动），分走「前文 + 文本 → 神经分」缓存 `NeuralCache`；同步打分器（`with_sentence_scorer`，CLI 评测）当场补分，
-异步的（`with_async_sentence_scorer`，后台线程 `RescoreWorker`）查询不等模型：缺分的记下来，壳停键后 `request_rescoring`、`poll_rescoring` 到了再 `query` 一次。
+异步的（`with_async_sentence_scorer`，后台线程 `RescoreWorker`）查询不等模型：缺分的记下来，壳 `request_rescoring`、`poll_rescoring` 到了再 `query` 一次（mac 每键即发、靠 `RescoreNotifier` 回调收；Server 仍是停键 80 ms 请求、tick 里轮询）。
+单音节输入（`ta` / `shui`）没有整句路径：`query/context_word.rs` 的 `promote_contextual_single` 把前 9 个候选里读音正好是这个音节的单字（最多 5 个）交给模型，按上文领先现在的第一个至少 `NEURAL_SINGLE_MARGIN`（1 nat，`--tune single=`，负数关）才提到最前；`promote_contextual_word` 与它共用一条保护：用户在这串字母下选过排第一的那个词（`choice_total`，不分句首句中）就不动。
 前文优先用壳给的应用光标前文（`set_surrounding_before`），没有用本会话最近 64 个上屏字符。CLI `--neural <导出目录>`（`--neural-weight` / `--neural-context` / `--neural-async`）。
 
 ## crates/glimmer-lm
@@ -377,7 +381,7 @@ Windows / Linux 空闲时的空格壳不送（过滤器只送空闲的标点与�
   之后直接 `--eval-text` 它保证比的是同一份句子（本机的在 `data/eval/sentences.tsv`）。排序、整句、纠错的改动先跑它们再合。
   报告按句长分桶（1–5 / 6–10 / 11–15 / 16–20 / 21 字以上，`eval/bucket.rs`），抽句上限 40 字；上文同时摆进上屏链（`Engine::seed_chain`）。
   `--learn-text <文件>...` 先从这些文本学个人 n-gram 再做后面的事（配 `--eval-text` 做留出评测；给了 `--user-dict` 随退出落盘，输入法开着时别对着它的数据目录写，会被它下一次落盘盖掉）。
-  `--eval-chunk N` 分段输入：每句按语言模型切词、N 个词一段逐段喂，前面各段的原文当上文（量整句接上文）；
+  `--eval-chunk N` 分段输入：每句按语言模型切词、N 个词一段逐段喂，前面各段的原文当上文（量整句接上文）；N 为 1 时单字段也评（量词级首选与单音节按上文重排），N ≥ 2 时一段至少两个字；
   `--eval-context chain|app` 上文走哪条路：`chain` 摆进上屏链（缺省，历来口径），`app` 只经 `Engine::set_surrounding_before` 给、上屏链保持空（量「前文是别人的话 / 粘贴来的」）；
   `--eval-typos` 每条拼音注一处敲错（相邻键换位 / 敲到旁边的键，按句子哈希定、可复现），量敲错纠正的召回；两个可以叠用。
 
@@ -386,6 +390,9 @@ Windows / Linux 空闲时的空格壳不送（过滤器只送空闲的标点与�
 IMK 输入法，源码按 `app / host / imk / candidates / menubar / preferences` 分目录。
 
 - 输入法菜单（状态项 + 系统输入源菜单）与偏好设置窗口都是配置文件的前端：只写 `config.toml`，`Host::apply_config` 一条通路热加载，激活期间每秒看一次文件 mtime。
+- 按键延迟打点（`host/latency`，`LatencyRecorder`）：`handleEvent` 起止各调一次，`refresh` / `render` / `note_application` 里分段累计，重画过候选的键才计样本；`Host::tick` 每 60 秒写一行 info 日志
+  `按键延迟（毫秒 p50/p95/最慢）：送达 … 读应用 … 查询 … 写应用 … 显示 … 首帧 … 重排定稿 …`。送达 = `NSEvent.timestamp` 到开始处理，重排定稿 = 这一键的神经分全部到齐。只记耗时不记内容。
+- 每键对应用的往返：应用标识只在还没有时才问（`note_application`，激活时已取）；候选窗 `CandidateWindow::show` 位置尺寸没变只重画内容，排前与查 Space 只在从收起到显示的那一帧做（`shown`）。
 - `apps/macos/scripts/bundle.sh --install` 打包安装（开发用）：`/Library/Input Methods/` 已有 pkg 装的正式版就 sudo 覆盖它，否则装 `~/Library/Input Methods/`；
   **两处不能并存**（同 bundle ID 两份时系统拉起挑错路径、选了输入法立刻退回上一个，2026-09-18 踩到），pkg 的 postinstall 反过来把 `~/Library` 的开发版挪到数据目录 `Glimmer-dev-<时间>.app.bak`；
   同一路径反复覆盖不用注销，换路径要注销再登录。`--pkg` 做分发用的 pkg（装 `/Library/Input Methods/`，postinstall 跑 `glimmer-macos --register`
@@ -406,8 +413,8 @@ IMK 输入法，源码按 `app / host / imk / candidates / menubar / preferences
   `[general] system_text_replacements` 开关（缺省开，「自定义短语」页勾选框），内容可能含证件号、地址，日志只记条数。
 - 输入法进程由 launchd 拉起，看不到 shell 的环境变量：密钥写进配置同目录的 `.env`（`GLIMMER_API_KEY=...`，输入法启动时 dotenvy 读入）或 `config.toml` 的 `api_key`。
 - 本地整句模型：`bundle.sh` 把 `data/model/`（或 `GLIMMER_MODEL_DIR`）三件套打进 `Resources/model/`，用户目录 `model/` 优先；`host/model/mod.rs` 在后台线程加载并预热（首次 Metal 编译）后
-  `set_async_sentence_scorer` 接上，`refresh` 在组句第一键读应用光标前 64 字给 Engine 当上文与模型前文（有没有本地模型都读，Secure Input 不读）、查询后 `schedule_rescoring`，`RescoreMonitor` 停键 80 ms 请求、20 ms 轮询，
-  结果到了重查一次只重画当前页（翻过页 / 动过高亮不动）；「云服务」页有开关（`[model] enabled`）。
+  `set_async_sentence_scorer` 接上，`refresh` 在组句第一键读应用光标前 64 字给 Engine 当上文与模型前文（有没有本地模型都读，Secure Input 不读）、查询后 `request_rescoring` 立刻把缺分的路径送后台（不防抖，打分线程排队时只算最新一批），线程打完经 `Engine::set_rescoring_notifier` 挂的通知用 `dispatch2` 排回主队列调 `receive_rescoring`（不轮询；`refresh` 查询前也先 `poll_rescoring` 一次，通知还在路上的分当场用上），
+  结果到了重查一次、候选顺序真变了才重画当前页（翻过页 / 动过高亮不动）；「云服务」页有开关（`[model] enabled`）。
 - 从文件学习（`host/learn_text.rs`）：「高级」页「从文件学习…」（`Setting::LearnText`）→ `choose_text_sources`（文件可多选、可选文件夹）→ 收 `.md` / `.markdown` / `.txt` / `.text`
   （单个 ≤ 4 MB、最多 2000 个、往下 6 层、隐藏项与符号链接不进）→ 逐个 `Engine::learn_text` → `flush_learning`，结果写底部状态行；读与学都在主线程，日志只记个数。
 - 检查更新（`host/update/`）：`init` 末尾 `schedule_auto_update_check` 排两只定时器（30 秒一次性 + 12 小时重复），响了走 `auto_update_check`（`[update] check` 开着且 `~/Library/Application Support/Glimmer/update-check` 超过 `CHECK_INTERVAL` 才起 `UpdateCheck`；网络全在它的线程里，主线程一次也不等），

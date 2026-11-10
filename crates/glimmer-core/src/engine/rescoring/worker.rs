@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
 
@@ -8,6 +9,9 @@ struct Job {
     context: String,
     texts: Vec<String>,
 }
+
+/// 后台线程每打完一批分调一次的通知，壳用它把「该收分了」送回自己的事件循环（在打分线程上调，不能碰 Engine）。
+pub type RescoreNotifier = Arc<dyn Fn() + Send + Sync>;
 
 /// 打好的分，与任务一一对应。
 pub(crate) struct Scored {
@@ -25,7 +29,8 @@ pub(crate) struct RescoreWorker {
 }
 
 impl RescoreWorker {
-    pub fn spawn(scorer: Box<dyn SentenceScorer>) -> Self {
+    /// 起打分线程。`notifier` 在每批结果进了结果通道之后调一次，给了它壳就不用轮询。
+    pub fn spawn(scorer: Box<dyn SentenceScorer>, notifier: Option<RescoreNotifier>) -> Self {
         let (jobs, job_rx) = channel::<Job>();
         let (result_tx, results) = channel::<Scored>();
         let handle = std::thread::Builder::new()
@@ -52,6 +57,10 @@ impl RescoreWorker {
                     };
                     if result_tx.send(done).is_err() {
                         break;
+                    }
+                    // 结果已在通道里再通知：壳收到通知时一定取得到
+                    if let Some(notifier) = &notifier {
+                        notifier();
                     }
                 }
             })

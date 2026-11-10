@@ -1,6 +1,8 @@
 //! 整段拼写纠错：找一处编辑的纠正并按个人敲错表打折。
 
-use super::*;
+use crate::correction::{self, Correction};
+use crate::engine::{Engine, Learner, segment_longest_prefix};
+use crate::sentence;
 
 impl Engine {
     /// 这段作用域生效的拼写纠正（带缓存）：拼音不像话、用户没对它回车原样上屏过、
@@ -25,7 +27,8 @@ impl Engine {
     }
 
     pub(super) fn find_correction(&self, scope: &str) -> Option<Correction> {
-        if !correction::eligible(scope) || self.learner.raw_count(scope) > 0 {
+        let local = correction::locally_eligible(scope);
+        if (!correction::eligible(scope) && !local) || self.learner.raw_count(scope) > 0 {
             return None;
         }
         // 整段就是个英文词（hello）：用户多半在打英文，别把它「纠」成 喝了哦
@@ -37,8 +40,13 @@ impl Engine {
             return None;
         }
         let (segmentations, tail) = segment_longest_prefix(scope).ok()?;
+        if local && !correction::unlikely_pinyin(segmentations.first(), tail) {
+            return None;
+        }
         // 不像话的拼音试全部一处编辑；末尾单字母的只试相邻换位（`mingtain` → `mingtian`），其余合法拼音不碰
-        let candidates = if correction::unlikely_pinyin(segmentations.first(), tail) {
+        let candidates = if local {
+            self.shortlist_local_corrections(correction::local_candidates(scope))
+        } else if correction::unlikely_pinyin(segmentations.first(), tail) {
             correction::candidates(scope)
         } else if correction::trailing_single_letter(segmentations.first()) {
             correction::transposition_candidates(scope)
@@ -101,5 +109,42 @@ impl Engine {
         }
         tracing::debug!(original = %found.original, corrected = %found.corrected, score, raw = raw_score, "拼写纠正");
         Some(found)
+    }
+
+    /// 先用现有词图和静态 / 个人概率筛长串，只给前三个修复运行完整神经重排。
+    /// 不给每个局部编辑都跑长句模型，保持修复窗口和昂贵重排次数有界。
+    fn shortlist_local_corrections(&self, candidates: Vec<Correction>) -> Vec<Correction> {
+        const NEURAL_REPAIRS: usize = 3;
+        let dictionaries = self.all_dictionaries();
+        let mut scored = Vec::new();
+        for candidate in candidates {
+            let patterns = candidate.segmentation.patterns();
+            let expanded = self.expand_positions(&patterns, false);
+            let search = sentence::Search {
+                initial: self.context(),
+                reading: Some(self.reading_share()),
+                ..sentence::Search::BEST
+            };
+            let paths = sentence::convert_paths(
+                &dictionaries,
+                &expanded.positions(),
+                search,
+                &*self.language_model,
+                self.personal(),
+                |text| self.learner.weight(text),
+                |index, syllable| expanded.cost(index, syllable),
+                &mut self.span_cache.borrow_mut(),
+            );
+            if let Some(path) = paths.first().filter(|path| !path.has_placeholder()) {
+                let transpose = matches!(candidate.edit, correction::Edit::Transpose { .. });
+                scored.push((
+                    path.score - self.typo_costs.correction_cost(transpose, 0),
+                    candidate,
+                ));
+            }
+        }
+        scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+        scored.truncate(NEURAL_REPAIRS);
+        scored.into_iter().map(|(_, candidate)| candidate).collect()
     }
 }

@@ -12,11 +12,15 @@
 
 mod costs;
 mod edit;
+mod local;
+#[cfg(test)]
+mod local_tests;
 mod result;
 pub mod typo;
 
 pub use costs::TypoCosts;
 pub use edit::{Edit, variants};
+pub use local::{MAX_LOCAL_LETTERS, local_candidates, locally_eligible};
 pub use result::Correction;
 pub use typo::TypoKind;
 
@@ -25,10 +29,10 @@ use crate::parser::{self, Segmentation};
 /// 少于这么多字母不纠：短串的一处编辑几乎总能凑出别的合法拼音，误纠比不纠更烦。
 pub const MIN_LETTERS: usize = 4;
 
-/// 多于这么多字母不纠：变体数量随长度线性涨，而且这么长多半是整句简拼。
+/// 全段变体枚举的上限；更长的全拼通过 [`local_candidates`] 在断点附近修复。
 pub const MAX_LETTERS: usize = 24;
 
-/// 这段输入是否值得试纠错：纯小写字母、长度在范围内。
+/// 这段输入是否使用全段变体枚举：纯小写字母、长度在范围内。
 pub fn eligible(input: &str) -> bool {
     (MIN_LETTERS..=MAX_LETTERS).contains(&input.len())
         && input.bytes().all(|b| b.is_ascii_lowercase())
@@ -74,7 +78,7 @@ pub fn trailing_single_letter(best: Option<&Segmentation>) -> bool {
 
 /// `input` 的全部候选纠正：一处编辑之后能完整切分的变体，顺序同 [`variants`]（换位最先）。
 pub fn candidates(input: &str) -> Vec<Correction> {
-    candidates_from(input, variants(input))
+    candidates_from(input, variants(input), MAX_LETTERS)
 }
 
 /// 只试相邻换位的候选纠正（末尾单字母那种「像话但可疑」的输入用，变体只有 n−1 个，每键都试得起）。
@@ -83,11 +87,13 @@ pub fn transposition_candidates(input: &str) -> Vec<Correction> {
         .into_iter()
         .filter(|(edit, _)| matches!(edit, Edit::Transpose { .. }))
         .collect();
-    candidates_from(input, transpositions)
+    candidates_from(input, transpositions, MAX_LETTERS)
 }
 
-fn candidates_from(input: &str, variants: Vec<(Edit, String)>) -> Vec<Correction> {
-    if !eligible(input) {
+fn candidates_from(input: &str, variants: Vec<(Edit, String)>, maximum: usize) -> Vec<Correction> {
+    if !(MIN_LETTERS..=maximum).contains(&input.len())
+        || !input.bytes().all(|b| b.is_ascii_lowercase())
+    {
         return Vec::new();
     }
     let found: Vec<Correction> = variants
