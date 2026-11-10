@@ -24,14 +24,20 @@ use super::composed::Composed;
 
 /// 找模型（`.qjm` 单文件，或开发时的三件套目录）：用户目录 `model/` 优先（用户自己的模型），否则随包 `data/model/`；都没有为 `None`。
 pub fn find_model(user_dir: Option<&Path>, bundled_root: &Path) -> Option<PathBuf> {
-    let candidates = [
+    find_models(user_dir, bundled_root).into_iter().next()
+}
+
+/// 能试着加载的模型，按优先顺序：用户目录 `model/` 的在前，随包 `data/model/` 的在后。
+/// 前一份加载不了（版本不认、文件坏了）时加载线程接着试后一份。
+pub fn find_models(user_dir: Option<&Path>, bundled_root: &Path) -> Vec<PathBuf> {
+    let dirs = [
         user_dir.map(|dir| dir.join("model")),
         Some(bundled_root.join("data/model")),
     ];
-    candidates
-        .into_iter()
+    dirs.into_iter()
         .flatten()
-        .find_map(|dir| glimmer_neural::find_model(&dir))
+        .filter_map(|dir| glimmer_neural::find_model(&dir))
+        .collect()
 }
 
 impl Router {
@@ -61,6 +67,11 @@ impl Router {
         }
     }
 
+    /// 首选模型加载不了时退回的那一份（启动时给随包模型的路径）；与首选相同或没有就不设。
+    pub fn set_model_fallback(&mut self, fallback: Option<PathBuf>) {
+        self.model_fallback = fallback.filter(|path| Some(path) != self.model_path.as_ref());
+    }
+
     /// 在后台线程加载模型；没有模型文件就什么都不做。
     fn load_local_model(&mut self) {
         if self.model_loader.is_some() || self.engine.has_sentence_scorer() {
@@ -70,7 +81,10 @@ impl Router {
             tracing::info!("没有本地整句模型文件，不重排");
             return;
         };
-        self.model_loader = ModelLoader::spawn(path);
+        // 首选的那份加载不了就试后备（用户目录的模型版本不认时退回随包的）
+        let mut candidates = vec![path.clone()];
+        candidates.extend(self.model_fallback.iter().cloned());
+        self.model_loader = ModelLoader::spawn(candidates);
     }
 
     /// 卸掉模型（配置关掉）。

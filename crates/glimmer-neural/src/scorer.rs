@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use candle_core::{DType, Device, Tensor};
@@ -46,6 +46,23 @@ impl CharScorer {
             "神经语言模型已加载"
         );
         Ok(scorer)
+    }
+
+    /// 按顺序试 `candidates`，第一份加载得了的就用它。用户目录里的模型排在随包的前面：
+    /// 它版本太新（装回旧版程序）、结构对不上或文件坏了时退回随包那份，而不是整个功能没了。
+    /// 全都加载不了返回最后一个错误；`candidates` 为空是 [`NeuralError::NotFound`]。
+    pub fn load_first(candidates: &[PathBuf]) -> Result<Self, NeuralError> {
+        let mut last = NeuralError::NotFound(PathBuf::new());
+        for path in candidates {
+            match Self::load(path) {
+                Ok(scorer) => return Ok(scorer),
+                Err(error) => {
+                    tracing::warn!(path = %path.display(), %error, "这份模型加载不了，试下一份");
+                    last = error;
+                }
+            }
+        }
+        Err(last)
     }
 
     /// 三件套目录：权重 mmap 给 candle。

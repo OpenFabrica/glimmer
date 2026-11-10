@@ -33,4 +33,13 @@ pub enum NeuralError {
 
     #[error("corrupt model: {0}")]
     Corrupt(&'static str),
+
+    #[error("model format {found} is not supported (this build reads up to {supported})")]
+    UnsupportedFormat {
+        /// 文件里写的结构版本。
+        found: u32,
+
+        /// 这份代码认得的最高版本。
+        supported: u32,
+    },
 }

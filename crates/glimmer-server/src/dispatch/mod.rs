@@ -32,8 +32,8 @@ pub use self::config::RouterConfig;
 pub use self::next_word::{NEXT_WORD_LABEL, is_next_word_frame, next_word_label};
 use self::reload::ConfigReload;
 pub use self::reload::attach_cloud;
-pub use self::rescore::find_model;
 use self::rescore::{ModelLoader, RescoreState};
+pub use self::rescore::{find_model, find_models};
 use self::session::SessionInfo;
 pub use self::status::{NoopStatusSink, StatusEvent, StatusSink, StatusView};
 use self::translate::Translation;
@@ -113,6 +113,9 @@ pub struct Router {
     /// 本地整句模型（`.qjm` 或三件套目录）；没有模型文件为 `None`。
     model_path: Option<PathBuf>,
 
+    /// 首选模型加载不了时退回的那一份（用户目录的模型版本不认时用随包的）。
+    model_fallback: Option<PathBuf>,
+
     /// 进行中的模型加载；加载完接到 Engine 上就清掉。
     model_loader: Option<ModelLoader>,
 
@@ -156,6 +159,7 @@ impl Router {
             last_rect: None,
             last_shown: None,
             model_path: None,
+            model_fallback: None,
             model_loader: None,
             applied_model: LocalModelConfig::default(),
             rescore: RescoreState::default(),

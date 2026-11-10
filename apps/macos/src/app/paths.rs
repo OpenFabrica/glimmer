@@ -68,11 +68,20 @@ pub fn dicts_dir() -> Option<PathBuf> {
 /// 本地整句模型（`.qjm` 单文件，或开发时的三件套目录）：
 /// 用户目录 `model/` 里有就用它（自己训的），否则用包里的 `Resources/model/`；都没有是 `None`。
 pub fn model_path() -> Option<PathBuf> {
-    let user = user_data_dir()?.join("model");
-    if let Some(found) = glimmer_neural::find_model(&user) {
-        return Some(found);
-    }
-    glimmer_neural::find_model(&resources_dir().ok()?.join("model"))
+    model_candidates().into_iter().next()
+}
+
+/// 能试着加载的模型，按优先顺序：用户目录 `model/` 的在前，包里 `Resources/model/` 的在后。
+/// 前一份加载不了（版本不认、文件坏了）时加载方接着试后一份。
+pub fn model_candidates() -> Vec<PathBuf> {
+    let dirs = [
+        user_data_dir().map(|dir| dir.join("model")),
+        resources_dir().ok().map(|dir| dir.join("model")),
+    ];
+    dirs.into_iter()
+        .flatten()
+        .filter_map(|dir| glimmer_neural::find_model(&dir))
+        .collect()
 }
 
 #[cfg(test)]

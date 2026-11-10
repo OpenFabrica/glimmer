@@ -1,6 +1,6 @@
 //! 模型的后台加载：加载并预热要几百毫秒到几秒，不能挡住按键；加载完由 Router 在下一次消息时接上。
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 use glimmer_neural::{CharScorer, NeuralError};
@@ -23,21 +23,19 @@ pub(super) enum Loaded {
 }
 
 impl ModelLoader {
-    /// 起线程加载 `path`（`.qjm` 或三件套目录）并预热一次；线程起不来返回 `None`。
-    pub(super) fn spawn(path: &Path) -> Option<Self> {
-        let path: PathBuf = path.to_path_buf();
+    /// 起线程按顺序试 `candidates`（`.qjm` 或三件套目录），第一份加载得了的预热一次；线程起不来返回 `None`。
+    pub(super) fn spawn(candidates: Vec<PathBuf>) -> Option<Self> {
         let (tx, result) = channel();
         let spawned = std::thread::Builder::new()
             .name("glimmer-model-load".to_owned())
             .spawn(move || {
                 let started = std::time::Instant::now();
-                let loaded = CharScorer::load(&path).and_then(|scorer| {
+                let loaded = CharScorer::load_first(&candidates).and_then(|scorer| {
                     scorer.score("", &["的"])?;
                     Ok(scorer)
                 });
                 if loaded.is_ok() {
                     tracing::info!(
-                        path = %path.display(),
                         total_ms = started.elapsed().as_millis(),
                         "本地整句模型已加载并预热"
                     );

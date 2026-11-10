@@ -24,22 +24,23 @@ impl Host {
         if self.model_loader.is_some() || self.engine.has_sentence_scorer() {
             return;
         }
-        let Some(path) = paths::model_path() else {
+        let candidates = paths::model_candidates();
+        if candidates.is_empty() {
             tracing::info!("没有本地整句模型文件，不重排");
             return;
-        };
+        }
         let (tx, rx) = channel::<Result<CharScorer, NeuralError>>();
         let spawned = std::thread::Builder::new()
             .name("glimmer-model-load".to_owned())
             .spawn(move || {
                 let started = std::time::Instant::now();
-                let loaded = CharScorer::load(&path).and_then(|scorer| {
+                // 用户目录的模型加载不了（版本不认、文件坏了）就退回随包那份
+                let loaded = CharScorer::load_first(&candidates).and_then(|scorer| {
                     scorer.score("", &["的"])?;
                     Ok(scorer)
                 });
                 if loaded.is_ok() {
                     tracing::info!(
-                        path = %path.display(),
                         total_ms = started.elapsed().as_millis(),
                         "本地整句模型已加载并预热"
                     );

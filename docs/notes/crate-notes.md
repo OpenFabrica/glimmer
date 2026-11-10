@@ -258,6 +258,10 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
 `model.safetensors` + `config.json` + `vocab.json`），给「前文 + 整句」按字累加 log 概率；前文的每层 K / V 缓存（`PrefixCache`），
 同一段前文只算一次，每个候选只算自己那几个字（64 字前文 × 8 条 28 ms，Metal）。features `accelerate` / `metal` 换后端，壳用 `metal`。
 
+模型结构版本：`config.json` 的 `format`（没写的是 1），`MODEL_FORMAT` 是这份代码认得的最高版本，超出（或 0）在 `ModelConfig::from_json` 就报 `UnsupportedFormat`；
+容器自己的版本是另一层（`glimmer-format::FORMAT_VERSION`）。结构改到旧代码跑不了时训练侧把 `format` 加一，这里跟着加并保留旧版本的加载分支。
+壳加载用 `CharScorer::load_first(候选)`：用户目录 `model/` 在前、随包在后，前一份加载不了就试后一份（mac `paths::model_candidates`，Server `dispatch::find_models` + `Router::set_model_fallback`）。
+
 Engine 侧在 `engine/rescoring/`：接了打分器就取 Viterbi 的前几条路径（每个音节 2 条，`MIN_RESCORE_PATHS` 6 到 `RESCORE_PATHS` 24，`--tune paths=` 改封顶）。
 前几条是真的前 k 条：词图上每个节点留前 k 种走法（`sentence/viterbi/arrival.rs` 的 `Arrival`，回指带「接的是前驱的第几种走法」），只要一条时与只留最优回指逐位相同；
 以前只留最优回指，「前 k 条」只是 k 个句尾词各自的最优链，句子中间全一样。

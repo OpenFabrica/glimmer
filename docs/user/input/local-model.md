@@ -30,3 +30,5 @@ description: 随包的小模型在本机给整句候选重新排序：怎么生�
 
 - **macOS**：`~/Library/Application Support/Glimmer/model/`
 - **Windows**：`%APPDATA%\Glimmer\model\`
+
+放进去的模型无法使用时（文件损坏，或是为更新版本的微明导出的），自动改用随包的模型，原因记在日志里。

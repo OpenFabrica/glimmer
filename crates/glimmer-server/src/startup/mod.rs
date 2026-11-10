@@ -75,7 +75,10 @@ pub fn build_router(paths: &StartupPaths, config: &Config) -> Result<Router, Ser
     let mut router = Router::new(engine, router_config.clone());
     router.set_request_quota(quota);
     router.set_log_identity(paths.version, paths.platform);
-    let model_path = dispatch::find_model(paths.user_dir.as_deref(), root);
+    let mut models = dispatch::find_models(paths.user_dir.as_deref(), root).into_iter();
+    let model_path = models.next();
+    // 后备要在 configure 之前给：configure 里 `[model] enabled` 开着就立刻起加载线程
+    router.set_model_fallback(models.next());
     router.configure_local_model(model_path.clone(), &config.model);
     if let Some(path) = &paths.config_path {
         router.watch_config(

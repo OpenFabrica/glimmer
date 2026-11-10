@@ -14,7 +14,7 @@ pub mod qjm;
 mod scorer;
 mod vocab;
 
-pub use config::ModelConfig;
+pub use config::{MODEL_FORMAT, ModelConfig};
 pub use error::NeuralError;
 pub use model::CharLm;
 pub use qjm::find_model;
