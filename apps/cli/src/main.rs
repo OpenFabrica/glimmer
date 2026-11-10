@@ -21,7 +21,7 @@ use clap::Parser;
 use glimmer_core::{EmojiTable, Engine, FuzzyRules, Language};
 use glimmer_dictionary::{Dictionary, Misspellings, WordList};
 use glimmer_learning::FrequencyLearner;
-use glimmer_lm::NgramModel;
+use glimmer_lm::{MixtureModel, NgramModel};
 use glimmer_platform::{Config, Scheme};
 use glimmer_predict::CloudPredictor;
 use glimmer_translate::Glossary;
@@ -316,7 +316,17 @@ fn build_engine(args: &Args) -> Result<Engine, CliError> {
             load_ms = started.elapsed().as_millis(),
             "语言模型已加载"
         );
-        engine = engine.with_language_model(Box::new(model));
+        if let Some(path) = &args.lm_mix {
+            let mut secondary = NgramModel::from_path(path)?;
+            secondary.set_smoothing(tuning::smoothing(&args.tune)?);
+            let mixed = MixtureModel::new(model, secondary, args.lm_mix_weight)?;
+            tracing::info!(path = %path.display(), weight = args.lm_mix_weight, "实验性语言模型插值已启用");
+            engine = engine.with_language_model(Box::new(mixed));
+        } else {
+            engine = engine.with_language_model(Box::new(model));
+        }
+    } else if args.lm_mix.is_some() {
+        return Err(glimmer_lm::LmError::Corrupt("primary mixture model not found").into());
     }
     engine = with_english_extras(args, engine)?;
     if let Some(dir) = &args.neural {

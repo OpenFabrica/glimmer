@@ -103,6 +103,14 @@ pub struct Args {
     #[arg(long)]
     pub lm: Option<PathBuf>,
 
+    /// 实验性概率插值的第二份 .qj 语言模型；主模型由 --lm 显式给出
+    #[arg(long, requires = "lm")]
+    pub lm_mix: Option<PathBuf>,
+
+    /// 第二份模型的概率权重，0..1；只影响 --lm-mix 实验，默认不启用混合
+    #[arg(long, default_value_t = 0.2)]
+    pub lm_mix_weight: f64,
+
     /// 英文语言模型（`lm-en.qj`），英文候选按上文打分。缺省 data/generated/lm-en.qj；文件不在就按词频排（正常降级），
     /// 量降级时给一个不存在的路径即可
     #[arg(long)]

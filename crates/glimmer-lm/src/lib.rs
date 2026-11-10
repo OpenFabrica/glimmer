@@ -14,11 +14,13 @@
 //! 模型里没有的词交回 Core 用词库词频兜底。
 
 mod error;
+mod mixture;
 mod model;
 mod smoothing;
 mod successor;
 mod word_entry;
 
 pub use error::LmError;
+pub use mixture::MixtureModel;
 pub use model::{NgramModel, SENTENCE_START};
 pub use smoothing::{BackoffMode, Smoothing};

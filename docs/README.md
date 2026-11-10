@@ -27,6 +27,8 @@ README.md 只介绍项目，所有技术内容放在这里，分四类：前三�
 | [notes/development-lexicon.md](notes/development-lexicon.md) | AI 与开发词库扩充的覆盖盘点、独立验收、性能及交付边界 |
 | [notes/crate-notes.md](notes/crate-notes.md) | 各 crate / app / tool 的实现要点：入口类型、数据文件、常数、生成命令 |
 | [notes/doubao-ime.md](notes/doubao-ime.md) | 豆包 1010005 的文字纠错、SAMI 语音链路、私有 ASR 实测与 Glimmer 实验接入 |
+| [notes/doubao-text-input.md](notes/doubao-text-input.md) | 豆包主词库完整导出、Glimmer / Rime 码表转换、全量导入及准确率诊断 |
+| [notes/doubao-bigram-migration.md](notes/doubao-bigram-migration.md) | 二元资源六组原始数据、兼容模型迁移、概率混合与 48 / 199 条输入对照 |
 | [notes/input-accuracy.md](notes/input-accuracy.md) | 长串局部纠错、上文完整词重排、六词与概率校准、独立验收及首帧延迟 |
 | [notes/upstream-sync.md](notes/upstream-sync.md) | 同步上游 qingjian 的步骤（整树改名再 cherry-pick）、脚本用法、每次同步跳过了什么 |
 | [notes/performance.md](notes/performance.md) | 历次性能优化：起因、定位方法、改法、数字前后对比与经验 |

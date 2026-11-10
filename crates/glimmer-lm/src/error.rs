@@ -2,6 +2,9 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum LmError {
+    #[error("mixture weight must be finite and between 0 and 1")]
+    InvalidWeight,
+
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
 

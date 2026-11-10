@@ -263,6 +263,8 @@ Engine 侧在 `engine/rescoring/`：接了打分器就取 Viterbi 的前几条�
 
 ## crates/glimmer-lm
 
+`MixtureModel`（`mixture/`）把两个 `NgramModel` 的概率作有限 `[0,1]` 权重插值；端点保持原模型的未知词与后继语义，中间权重保留主模型后继召回。只用于显式数据迁移实验，CLI 入口为 `--lm-mix` / `--lm-mix-weight`，没有改平台默认装配。见 [二元迁移对比](doubao-bigram-migration.md)。
+
 `NgramModel`（`model/` 目录：`mod.rs` 结构与加载、`parse.rs` TSV、`write.rs` 落盘、`score.rs` 打分、`export.rs` 导出），
 Core `sentence::LanguageModel` trait 的实现，从 `data/generated/lm.qj`（或 `lm-unigram.tsv` / `lm-bigram.tsv` / 可选 `lm-trigram.tsv`）加载
 （没有这些文件就退化为一元词频整句）。数据由 `tools/corpus/parquet_to_text.py`（uv 脚本，HF parquet → 简体纯文本）加
@@ -328,6 +330,8 @@ Windows / Linux 空闲时的空格壳不送（过滤器只送空闲的标点与�
 ## apps/cli
 
 测试工具，`cargo run -p glimmer-cli -- kaifa`。
+
+- `--lm <主模型.qj> --lm-mix <第二模型.qj> --lm-mix-weight 0.2`：实验性概率插值，第二模型权重有限且在 0–1 内；不提供 `--lm-mix` 时行为不变。`tools/eval/doubao/compare.py` 用冻结输入对比原库 / 加词库 / 换模型 / 混合，报告输入 hash 与原始 CLI 结果。
 
 - `--predict` 强制开云联想并等结果打印，交互模式下上屏后也联想。
 - `--typing` 逐键计时（性能测试用 release 构建跑，目标每键 10 ms 以内）。
@@ -517,6 +521,8 @@ uv 脚本，语料预处理。中文那几份见上面 `glimmer-lm`；英文词�
 ## tools/dict-convert
 
 产品数据的生成工具，输出到 `data/generated/`（gitignore）。
+
+- `doubao/export.py`：独立 Python 标准库适配器，读取 type 11001 / 11002 资源，输出完整原始 TSV、全编码三列表、纯拼音 TSV / Rime 码表与 hash 清单。权重是可调的代价反向映射，不是原始次数；可排除目标引擎不支持的音节、已有词读音。接现有 `pack dict` 写 `.qj`，`examples/verify_import.rs` 逐条验证公开导入器。默认不并入产品库，命令、来源和测试见 [工具说明](../../tools/dict-convert/doubao/README.md) 与 [文字分析](doubao-text-input.md)。
 
 - `ai`：AI 与软件开发领域词库，从 `assets/lexicon/ai/{terms,names}.tsv` 和 `domains/*.tsv` 校验生成 `dicts/ai.tsv` / `ai.qj`、`ai-audit.tsv`、`ai-coverage.tsv`；8,279 源条目，主词库去重后 7,726 条（2026-10-19）。`--exclude` 只排除必选主词库，`--corpus` 同时给 `corpus.txt` 和 `development.txt`，人工权重与真实次数分列，英文按标识符边界计数。`alias` 支持 `C++/@cpp`，`mixed` 支持 `Git分支/@gitfenzhi`，构建拒绝同码不同词。Core 统一开关，英文模式里领域名称与个人词、随包词一起打分，领域名称加 `ScoreParams::domain_bonus`（ln 100 nat）；配置 `domains` 仍用 `ai`。见 [设计](../design/ai-dictionary.md)。
 
