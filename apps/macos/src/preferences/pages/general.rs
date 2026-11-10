@@ -8,8 +8,8 @@ use objc2_app_kit::{NSButton, NSPopUpButton, NSTextField};
 use objc2_foundation::NSString;
 
 use crate::preferences::controls::{
-    checkbox, language_label, note, row_aligned_checkbox, row_popup, row_sub_checkbox, select,
-    set_checked, sub_note,
+    checkbox, heading, language_label, note, row_checkbox, row_popup, row_sub_checkbox, select,
+    set_checked,
 };
 use crate::preferences::layout::Layout;
 use crate::preferences::setting::{Setting, WUBI_VARIANTS};
@@ -87,6 +87,7 @@ impl GeneralPage {
             .map(|l| language_label(*l).to_owned())
             .chain(std::iter::once("不显示译文".to_owned()))
             .collect();
+        heading(layout, mtm, "译文");
         let learning_language = row_popup(
             layout,
             mtm,
@@ -103,11 +104,12 @@ impl GeneralPage {
         let translation_reading =
             checkbox(mtm, "显示译文音标", Setting::TranslationReading, target);
         row_sub_checkbox(layout, &translation_reading);
-        sub_note(
+        note(
             layout,
             mtm,
             "英文译词后面的美式音标（develop (dɪˈveləp)），日语译词的假名注音也随它；选「不显示译文」时此项不可用。",
         );
+        heading(layout, mtm, "输入方案");
         let page_size_titles: Vec<String> = (1..=MAX_PAGE_SIZE).map(|n| n.to_string()).collect();
         let page_size = row_popup(
             layout,
@@ -151,11 +153,12 @@ impl GeneralPage {
         row_sub_checkbox(layout, &wubi_sentence);
         let wubi_hint = checkbox(mtm, "显示编码提示", Setting::WubiHint, target);
         row_sub_checkbox(layout, &wubi_hint);
-        sub_note(
+        note(
             layout,
             mtm,
             "敲满四码且命中全码时首选直接上屏，不用按空格；混输下不生效（四个字母也可能是一段拼音）。编码提示是逐键提示候选右侧的完整编码。",
         );
+        heading(layout, mtm, "标点与繁简");
         let punctuation = row_popup(
             layout,
             mtm,
@@ -170,7 +173,7 @@ impl GeneralPage {
             "仅影响标点，字母和数字保持半角；自定义短语原样输出。设置会保存。 ",
         );
         let traditional = checkbox(mtm, "繁体输出", Setting::Traditional, target);
-        row_aligned_checkbox(layout, &traditional);
+        row_checkbox(layout, &traditional);
         let mode_titles: Vec<String> = PunctuationMode::ALL
             .iter()
             .map(|m| m.label().to_owned())
@@ -188,13 +191,14 @@ impl GeneralPage {
             mtm,
             "「进入英文直输」能直接打 hello, world 这样带标点的英文；「先上屏候选再出标点」是 nihao, 出「你好，」；「自动」按拼音切不切得开来定，切不开的 hello 直输、切得开的 nihao 上屏。翻页键不受影响。",
         );
+        heading(layout, mtm, "英文模式");
         let english = checkbox(
             mtm,
             "英文模式带补全、纠错、预测",
             Setting::EnglishCandidates,
             target,
         );
-        row_aligned_checkbox(layout, &english);
+        row_checkbox(layout, &english);
         // 先按最长的组合键写一遍量出高度，sync 再换成配置里实际的键，换了键也不会挤出这一行
         let english_note = note(layout, mtm, &english_assist_note(Some("⌃⌥⇧⌘E")));
         let english_off_in_apps = checkbox(
@@ -204,20 +208,21 @@ impl GeneralPage {
             target,
         );
         row_sub_checkbox(layout, &english_off_in_apps);
-        sub_note(
+        note(
             layout,
             mtm,
             "终端、iTerm、Warp、Ghostty、VS Code、Cursor、Zed、JetBrains、Xcode 等，那里的候选窗口会挡住应用自己的补全；名单可在配置文件里改。",
         );
         let english_prediction = checkbox(mtm, "预测下一个词", Setting::EnglishPrediction, target);
         row_sub_checkbox(layout, &english_prediction);
+        heading(layout, mtm, "中文模式的候选");
         let mixed_english = checkbox(
             mtm,
             "输入拼音时也给英文词候选",
             Setting::MixedEnglishCandidates,
             target,
         );
-        row_aligned_checkbox(layout, &mixed_english);
+        row_checkbox(layout, &mixed_english);
         note(
             layout,
             mtm,
@@ -230,13 +235,13 @@ impl GeneralPage {
             target,
         );
         row_sub_checkbox(layout, &chinese_first);
-        sub_note(
+        note(
             layout,
             mtm,
             "勾上后整段输入是英文词时（hello、key）英文词排第二，空格上屏的仍是中文；不勾（缺省）拼音不成立的输入英文词排第一。",
         );
         let emoji = checkbox(mtm, "给 emoji 候选", Setting::EmojiCandidates, target);
-        row_aligned_checkbox(layout, &emoji);
+        row_checkbox(layout, &emoji);
         note(
             layout,
             mtm,

@@ -9,7 +9,8 @@ use objc2_app_kit::{NSButton, NSFont, NSTextField};
 use objc2_foundation::NSString;
 
 use crate::preferences::controls::{
-    NOTE_HEIGHT, button, checkbox, note_full, row_checkbox, set_checked, small_label,
+    BUTTON_MIN_WIDTH, NOTE_HEIGHT, button, checkbox, heading, note_full, row_button, row_checkbox,
+    set_checked, small_label,
 };
 use crate::preferences::layout::{Layout, PAGE_PADDING, ROW_HEIGHT};
 use crate::preferences::setting::Setting;
@@ -59,6 +60,10 @@ const UPDATE_NOTE: &str = "每 12 小时最多一次，只下载一份几 KB 的
 /// 检查结果那行字最多显示几行（下载进度一行、版本一行、更新日志一行）。
 const STATUS_LINES: f64 = 3.0;
 
+/// 「官网」「GitHub」两个按钮的宽度，与并排按钮之间的间隔。
+const LINK_WIDTH: f64 = 84.0;
+const BUTTON_GAP: f64 = 8.0;
+
 /// 反馈方式。
 pub const FEEDBACK_NOTE: &str = "遇到问题点「打包日志到桌面」，把生成的 zip 发给作者即可（含日志与配置文件，不含密钥），再附上「复制诊断信息」的内容。缺省日志不含你敲的内容；排查排序问题时作者可能请你在「高级」页临时打开详细日志。";
 
@@ -83,34 +88,64 @@ impl AboutPage {
         version: &str,
         build: &str,
     ) -> Self {
+        // 第一张卡片：左边版本与构建，右边官网与源码两个按钮
         let title =
             NSTextField::labelWithString(&NSString::from_str(&format!("微明 {version}")), mtm);
         title.setFont(Some(&NSFont::boldSystemFontOfSize(15.0)));
-        layout.place(&title, PAGE_PADDING, layout.inner_width(), ROW_HEIGHT);
-        layout.next_row(ROW_HEIGHT);
+        let website = button(mtm, "官网", Setting::OpenWebsite, target);
+        let repository = button(mtm, "GitHub", Setting::OpenRepository, target);
+        let links_width = 2.0 * LINK_WIDTH + BUTTON_GAP;
+        layout.place(
+            &title,
+            PAGE_PADDING,
+            layout.inner_width() - links_width - BUTTON_GAP,
+            ROW_HEIGHT,
+        );
+        layout.place(
+            &website,
+            layout.right_x(links_width),
+            LINK_WIDTH,
+            ROW_HEIGHT,
+        );
+        layout.place(
+            &repository,
+            layout.right_x(LINK_WIDTH),
+            LINK_WIDTH,
+            ROW_HEIGHT,
+        );
+        layout.next_row(ROW_HEIGHT - 4.0);
         let build_label = small_label(mtm, &format!("构建 {build}"));
         layout.place(
             &build_label,
             PAGE_PADDING,
             layout.inner_width(),
-            ROW_HEIGHT * 0.7,
+            NOTE_HEIGHT,
         );
-        layout.next_row(ROW_HEIGHT * 0.7);
-        let website = button(mtm, "官网", Setting::OpenWebsite, target);
-        let repository = button(mtm, "GitHub", Setting::OpenRepository, target);
-        layout.place(&website, PAGE_PADDING, 150.0, ROW_HEIGHT + 4.0);
-        layout.place(&repository, PAGE_PADDING + 160.0, 150.0, ROW_HEIGHT + 4.0);
-        layout.next_row(ROW_HEIGHT + 4.0);
+        layout.next_row(NOTE_HEIGHT);
+        layout.begin_item();
         note_full(layout, mtm, LICENSE_NOTE);
         layout.end_group();
 
-        // 更新：两个按钮一行，下面留三行给结果 / 进度，再是自动检查的开关
+        // 更新：先是自动检查的开关，再是「检查更新」一行，结果 / 进度留在卡片最下面（空着时只是卡片底多一点留白）
+        let auto_check = checkbox(mtm, "自动检查更新", Setting::UpdateCheck, target);
+        row_checkbox(layout, &auto_check);
+        note_full(layout, mtm, UPDATE_NOTE);
         let check = button(mtm, "检查更新", Setting::CheckUpdate, target);
+        row_button(layout, mtm, "软件更新", &check);
+        // 「下载并安装」有新版本才露出来，排在「检查更新」左边
         let install = button(mtm, "下载并安装", Setting::InstallUpdate, target);
         install.setHidden(true);
-        layout.place(&check, PAGE_PADDING, 150.0, ROW_HEIGHT + 4.0);
-        layout.place(&install, PAGE_PADDING + 160.0, 150.0, ROW_HEIGHT + 4.0);
-        layout.next_row(ROW_HEIGHT + 4.0);
+        install.sizeToFit();
+        let install_width = install.frame().size.width;
+        let check_width = check.frame().size.width.max(BUTTON_MIN_WIDTH);
+        layout.pull_back_row(ROW_HEIGHT);
+        layout.place(
+            &install,
+            layout.right_x(check_width + BUTTON_GAP + install_width),
+            install_width,
+            ROW_HEIGHT,
+        );
+        layout.next_row(ROW_HEIGHT);
         let status = small_label(mtm, "");
         status.setUsesSingleLineMode(false);
         if let Some(cell) = status.cell() {
@@ -119,33 +154,30 @@ impl AboutPage {
         let status_height = NOTE_HEIGHT * STATUS_LINES;
         layout.place(&status, PAGE_PADDING, layout.inner_width(), status_height);
         layout.next_row(status_height);
-        let auto_check = checkbox(mtm, "自动检查更新", Setting::UpdateCheck, target);
-        row_checkbox(layout, &auto_check);
-        note_full(layout, mtm, UPDATE_NOTE);
-        layout.end_group();
 
-        let heading = small_label(mtm, "数据来源与署名");
-        layout.place(
-            &heading,
-            PAGE_PADDING,
-            layout.inner_width(),
-            ROW_HEIGHT * 0.7,
-        );
-        layout.next_row(ROW_HEIGHT * 0.7);
+        heading(layout, mtm, "数据来源与署名");
         for (name, text) in ATTRIBUTIONS {
+            layout.begin_item();
             note_full(layout, mtm, &format!("{name}：{text}"));
         }
-        layout.end_group();
 
+        heading(layout, mtm, "隐私与反馈");
         note_full(layout, mtm, PRIVACY_NOTE);
+        layout.begin_item();
         note_full(layout, mtm, FEEDBACK_NOTE);
         let open = button(mtm, "打开日志目录", Setting::OpenLogDirectory, target);
         let export = button(mtm, "打包日志到桌面", Setting::ExportLogs, target);
         let copy = button(mtm, "复制诊断信息", Setting::CopyDiagnostics, target);
-        layout.place(&open, PAGE_PADDING, 150.0, ROW_HEIGHT + 4.0);
-        layout.place(&export, PAGE_PADDING + 160.0, 150.0, ROW_HEIGHT + 4.0);
-        layout.place(&copy, PAGE_PADDING + 320.0, 150.0, ROW_HEIGHT + 4.0);
-        layout.next_row(ROW_HEIGHT + 4.0);
+        let width = (layout.inner_width() - 2.0 * BUTTON_GAP) / 3.0;
+        for (index, action) in [&open, &export, &copy].into_iter().enumerate() {
+            layout.place(
+                action,
+                PAGE_PADDING + (width + BUTTON_GAP) * index as f64,
+                width,
+                ROW_HEIGHT,
+            );
+        }
+        layout.next_row(ROW_HEIGHT);
         Self {
             status,
             install,

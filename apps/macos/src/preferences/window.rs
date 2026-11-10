@@ -1,5 +1,6 @@
 //! 偏好设置窗口本体：左边侧栏（`sidebar/`）选页，右边翻页器（`pager`）显示各页（`pages/`），
-//! 内容列底部一行状态；刷新时逐页同步。
+//! 内容列底部浮一条状态提示（`status_pill`）；刷新时逐页同步。窗口大小固定，各页都装在同样大的滚动视图里，
+//! 切页时窗口不动，长页自己滚。
 
 use std::rc::Rc;
 
@@ -7,10 +8,10 @@ use glimmer_core::{Language, UsageSummary, VocabularySummary};
 use glimmer_platform::Config;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
-use objc2_app_kit::{NSColor, NSScrollView, NSTextField, NSView};
+use objc2_app_kit::{NSColor, NSScrollView, NSView};
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 
-use super::controls::{language_label, small_label};
+use super::controls::language_label;
 use super::layout::{CARD_MARGIN, Layout, PAGE_WIDTH};
 use super::pager::{HEADER_HEIGHT, Pager, PagerPage};
 use super::pages::{
@@ -19,22 +20,19 @@ use super::pages::{
 };
 use super::panel::PreferencesPanel;
 use super::sidebar::{SIDEBAR_WIDTH, Sidebar, SidebarEntry};
+use super::status_pill::StatusPill;
 use super::target::PreferencesTarget;
 use crate::host::DictionaryInfo;
 
 /// 第一张卡片离标题带的距离、最后一张卡片离页底的距离。
 const PAGE_TOP: f64 = 4.0;
-const PAGE_BOTTOM: f64 = 4.0;
+const PAGE_BOTTOM: f64 = 20.0;
 
-/// 底部状态行的高度与上下留白。
-const STATUS_HEIGHT: f64 = 18.0;
-const STATUS_MARGIN: f64 = 10.0;
+/// 窗口内容的高度，所有页共用：切页时窗口不伸缩，13 寸屏也放得下。
+const CONTENT_HEIGHT: f64 = 620.0;
 
-/// 窗口内容的最低高度：侧栏十行加顶部留白要放得下，矮页也不把窗口压扁。
-const MIN_CONTENT_HEIGHT: f64 = 400.0;
-
-/// 一页在窗口里最多占多高，再高就装进滚动视图（快捷键页很长，13 寸屏也要放得下整个窗口）。
-const MAX_PAGE_HEIGHT: f64 = 620.0;
+/// 页的可视高度：内容高度去掉顶部标题带。
+const PAGE_VIEW_HEIGHT: f64 = CONTENT_HEIGHT - HEADER_HEIGHT;
 
 /// 「关于」页在侧栏里的位置（菜单「检查更新…」直接跳到这一页）。
 pub const ABOUT_PAGE: usize = 9;
@@ -80,8 +78,8 @@ pub struct PreferencesWindow {
     /// 「关于」页：检查更新的结果与开关。
     about: AboutPage,
 
-    /// 底部状态行：配置文件解析失败时显示原因，也给临时提示用。
-    status: Retained<NSTextField>,
+    /// 底部状态提示：配置文件解析失败时显示原因，也给临时提示用；没话说时不显示。
+    status: StatusPill,
 
     /// 所有控件的 target，要和窗口活得一样久。
     _target: Retained<PreferencesTarget>,
@@ -90,11 +88,12 @@ pub struct PreferencesWindow {
 /// 搭好但还没定高的一页：页名、侧栏图标、布局器。
 type Draft = (&'static str, &'static str, Layout);
 
-/// 把过高的页装进滚动视图：透明背景、滚动条自动隐藏，初始停在顶部。
+/// 把一页装进固定大小的滚动视图：透明背景，滚动条的样式跟系统偏好走（它落在卡片右边的留白里，不压内容），初始停在顶部。
+/// 比可视高度矮的页也装进来，文档视图撑到可视高度，内容贴顶。
 fn scrollable(mtm: MainThreadMarker, page: &NSView, page_height: f64) -> Retained<NSView> {
     let scroll = NSScrollView::initWithFrame(
         mtm.alloc(),
-        NSRect::new(NSPoint::ZERO, NSSize::new(PAGE_WIDTH, MAX_PAGE_HEIGHT)),
+        NSRect::new(NSPoint::ZERO, NSSize::new(PAGE_WIDTH, PAGE_VIEW_HEIGHT)),
     );
     scroll.setDrawsBackground(false);
     scroll.setHasVerticalScroller(true);
@@ -102,7 +101,7 @@ fn scrollable(mtm: MainThreadMarker, page: &NSView, page_height: f64) -> Retaine
     scroll.setDocumentView(Some(page));
     // 文档视图坐标原点在左下，不滚的话初始露出的是页尾
     let clip = scroll.contentView();
-    clip.scrollToPoint(NSPoint::new(0.0, page_height - MAX_PAGE_HEIGHT));
+    clip.scrollToPoint(NSPoint::new(0.0, page_height - PAGE_VIEW_HEIGHT));
     scroll.reflectScrolledClipView(&clip);
     Retained::into_super(scroll)
 }
@@ -155,58 +154,49 @@ impl PreferencesWindow {
         drafts.push(("关于", "info.circle", layout));
         debug_assert_eq!(drafts.len() - 1, ABOUT_PAGE);
 
-        // 每页按自己的内容定高；切页时窗口跟着伸缩，不再按最高的一页统一撑开
+        // 每页的文档视图至少撑到可视高度，都装进同样大的滚动视图
         let mut entries = Vec::with_capacity(drafts.len());
         let mut pages = Vec::with_capacity(drafts.len());
         for (title, symbol, layout) in drafts {
-            let height = layout.height() + PAGE_BOTTOM;
+            let height = (layout.height() + PAGE_BOTTOM).max(PAGE_VIEW_HEIGHT);
             let view = NSView::initWithFrame(
                 mtm.alloc(),
                 NSRect::new(NSPoint::ZERO, NSSize::new(PAGE_WIDTH, height)),
             );
             layout.finish(&view, height);
             entries.push(SidebarEntry { title, symbol });
-            let (view, height) = if height > MAX_PAGE_HEIGHT {
-                (scrollable(mtm, &view, height), MAX_PAGE_HEIGHT)
-            } else {
-                (view, height)
-            };
             pages.push(PagerPage {
                 title,
-                view,
-                height,
+                view: scrollable(mtm, &view, height),
+                height: PAGE_VIEW_HEIGHT,
             });
         }
 
-        let content_size = NSSize::new(SIDEBAR_WIDTH + PAGE_WIDTH, MIN_CONTENT_HEIGHT);
+        let content_size = NSSize::new(SIDEBAR_WIDTH + PAGE_WIDTH, CONTENT_HEIGHT);
         let panel = PreferencesPanel::new(mtm, NSRect::new(NSPoint::ZERO, content_size));
         panel.setTitle(&NSString::from_str("微明偏好设置"));
         let content = NSView::initWithFrame(mtm.alloc(), NSRect::new(NSPoint::ZERO, content_size));
-        let fixed_height = HEADER_HEIGHT + STATUS_HEIGHT + 2.0 * STATUS_MARGIN;
         let pager = Rc::new(Pager::new(
-            Retained::into_super(panel.clone()),
             &content,
             pages,
             SIDEBAR_WIDTH,
             SIDEBAR_WIDTH + CARD_MARGIN,
-            fixed_height,
-            MIN_CONTENT_HEIGHT,
         ));
         let switch = Rc::clone(&pager);
         let sidebar = Sidebar::new(
             mtm,
             entries,
-            MIN_CONTENT_HEIGHT,
+            CONTENT_HEIGHT,
             Box::new(move |index| switch.show(index)),
         );
         content.addSubview(sidebar.view());
-        let status = small_label(mtm, "");
-        status.setTextColor(Some(&NSColor::systemRedColor()));
-        status.setFrame(NSRect::new(
-            NSPoint::new(SIDEBAR_WIDTH + CARD_MARGIN, STATUS_MARGIN),
-            NSSize::new(PAGE_WIDTH - 2.0 * CARD_MARGIN, STATUS_HEIGHT),
-        ));
-        content.addSubview(&status);
+        // 状态提示最后加，浮在页的上面
+        let status = StatusPill::new(
+            mtm,
+            &content,
+            SIDEBAR_WIDTH + CARD_MARGIN,
+            PAGE_WIDTH - 2.0 * CARD_MARGIN,
+        );
         panel.setContentView(Some(&content));
         sidebar.select(0);
         panel.center();
@@ -283,11 +273,13 @@ impl PreferencesWindow {
         );
         self.advanced.sync(config);
         self.about.sync(config);
-        let status = error
-            .map(|e| format!("配置文件有错误，已沿用上一份：{e}"))
-            .unwrap_or_default();
-        self.status.setTextColor(Some(&NSColor::systemRedColor()));
-        self.status.setStringValue(&NSString::from_str(&status));
+        match error {
+            Some(error) => self.status.show(
+                &format!("配置文件有错误，已沿用上一份：{error}"),
+                &NSColor::systemRedColor(),
+            ),
+            None => self.status.clear(),
+        }
     }
 
     /// 刷新「统计」页。打开窗口时调（数字随时在变，不跟配置一起同步）。
@@ -314,10 +306,8 @@ impl PreferencesWindow {
         self.about.set_update(text, installable);
     }
 
-    /// 底部状态行临时显示一句提示（不是错误，灰字）；下次 `sync` 会被配置状态覆盖。
+    /// 底部状态提示临时显示一句话（不是错误，灰字）；下次 `sync` 会被配置状态覆盖。
     pub fn set_status(&self, text: &str) {
-        self.status
-            .setTextColor(Some(&NSColor::secondaryLabelColor()));
-        self.status.setStringValue(&NSString::from_str(text));
+        self.status.show(text, &NSColor::secondaryLabelColor());
     }
 }

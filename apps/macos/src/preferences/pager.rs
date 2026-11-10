@@ -1,9 +1,9 @@
-//! 右侧内容列的翻页器：同一时间只显示一页，页顶一行大标题，窗口高度随所选页伸缩。
+//! 右侧内容列的翻页器：同一时间只显示一页，页顶一行大标题。各页一样大，切页不动窗口。
 
 use std::cell::Cell;
 
 use objc2::rc::Retained;
-use objc2_app_kit::{NSFont, NSTextField, NSView, NSWindow};
+use objc2_app_kit::{NSFont, NSTextField, NSView};
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 
 /// 内容列顶部的标题带高度（含透明标题栏），页从它下面开始。
@@ -25,11 +25,8 @@ pub struct PagerPage {
     pub height: f64,
 }
 
-/// 翻页器：切页时改标题、只留一页可见，并把窗口高度改到这一页需要的高度。
+/// 翻页器：切页时改标题、只留一页可见。
 pub struct Pager {
-    /// 所属窗口，切页时改它的 frame。
-    window: Retained<NSWindow>,
-
     /// 标题带里的页名。
     header: Retained<NSTextField>,
 
@@ -39,27 +36,13 @@ pub struct Pager {
     /// 窗口内容视图的宽度。
     width: f64,
 
-    /// 内容列在页之上与页之下固定占用的高度（标题带 + 状态行区域）。
-    fixed_height: f64,
-
-    /// 窗口内容的最低高度（侧栏要放得下）。
-    min_height: f64,
-
     /// 当前显示的页号。
     current: Cell<Option<usize>>,
 }
 
 impl Pager {
     /// `page_x` 是内容列的左边；页视图与标题都放在这个 x 之后。
-    pub fn new(
-        window: Retained<NSWindow>,
-        content: &NSView,
-        pages: Vec<PagerPage>,
-        page_x: f64,
-        title_x: f64,
-        fixed_height: f64,
-        min_height: f64,
-    ) -> Self {
+    pub fn new(content: &NSView, pages: Vec<PagerPage>, page_x: f64, title_x: f64) -> Self {
         let width = content.frame().size.width;
         let header = NSTextField::labelWithString(
             &NSString::from_str(""),
@@ -77,12 +60,9 @@ impl Pager {
             content.addSubview(&page.view);
         }
         let pager = Self {
-            window,
             header,
             pages,
             width,
-            fixed_height,
-            min_height,
             current: Cell::new(None),
         };
         pager.place(page_x, title_x, content.frame().size.height);
@@ -103,7 +83,7 @@ impl Pager {
         }
     }
 
-    /// 切到第 `index` 页。窗口已显示时高度变化带动画，否则直接设。
+    /// 切到第 `index` 页。
     pub fn show(&self, index: usize) {
         let Some(page) = self.pages.get(index) else {
             return;
@@ -116,17 +96,6 @@ impl Pager {
         }
         self.current.set(Some(index));
         self.header.setStringValue(&NSString::from_str(page.title));
-        let height = (self.fixed_height + page.height).max(self.min_height);
-        // 保持左上角不动：新 frame 的顶边对齐旧 frame 的顶边
-        let content = NSRect::new(NSPoint::ZERO, NSSize::new(self.width, height));
-        let mut frame = self.window.frameRectForContentRect(content);
-        let old = self.window.frame();
-        frame.origin = NSPoint::new(
-            old.origin.x,
-            old.origin.y + old.size.height - frame.size.height,
-        );
-        self.window
-            .setFrame_display_animate(frame, true, self.window.isVisible());
         page.view.setHidden(false);
     }
 }

@@ -7,11 +7,11 @@ use objc2::rc::Retained;
 use objc2_app_kit::{NSButton, NSPopUpButton};
 
 use crate::preferences::controls::{
-    button, checkbox, note, note_full, page_keys_label, row_checkbox, row_popup, row_recorder,
-    select, set_checked,
+    button, checkbox, note, note_full, page_keys_label, row_button, row_checkbox, row_popup,
+    row_recorder, select, set_checked,
 };
 use crate::preferences::key_recorder::KeyRecorder;
-use crate::preferences::layout::{Layout, PAGE_PADDING, ROW_HEIGHT};
+use crate::preferences::layout::Layout;
 use crate::preferences::setting::Setting;
 use crate::preferences::target::PreferencesTarget;
 
@@ -215,14 +215,13 @@ impl ShortcutsPage {
             "随时开关英文模式的补全、纠错、预测，开着时菜单栏显示「英+」。不能与中英切换、翻译键相同。",
         );
         layout.end_group();
+        let reset = button(mtm, "恢复默认快捷键", Setting::ResetShortcuts, target);
+        row_button(layout, mtm, "全部快捷键", &reset);
         note_full(
             layout,
             mtm,
             "改快捷键：点击右边的按钮，再按新的组合键；中英切换也可单击 Shift。Esc 取消。组合键须带 ⌃ ⌥ ⇧ ⌘，避开系统和应用常用键；中英切换不能与翻译键相同。",
         );
-        let reset = button(mtm, "恢复默认快捷键", Setting::ResetShortcuts, target);
-        layout.place(&reset, PAGE_PADDING, 160.0, ROW_HEIGHT + 4.0);
-        layout.next_row(ROW_HEIGHT + 4.0);
         layout.end_group();
         note_full(
             layout,

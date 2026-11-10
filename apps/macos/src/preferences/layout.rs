@@ -1,4 +1,5 @@
 //! 页内布局器：自上而下摆控件，并把每一组控件装进一张圆角卡片（系统设置那种分组样式）。
+//! 卡片里一「项」是一行设置连同它的说明与子选项，项与项之间自动画一条细分隔线；卡片上方可以带一行小标题。
 
 use objc2::Message;
 use objc2::rc::Retained;
@@ -15,7 +16,7 @@ pub const ROW_GAP: f64 = 8.0;
 pub const CARD_MARGIN: f64 = 20.0;
 
 /// 卡片内左右留白。
-const CARD_PAD_X: f64 = 14.0;
+const CARD_PAD_X: f64 = 16.0;
 
 /// 卡片内上下留白。
 const CARD_PAD_Y: f64 = 12.0;
@@ -24,16 +25,21 @@ const CARD_PAD_Y: f64 = 12.0;
 const CARD_GAP: f64 = 14.0;
 
 /// 卡片圆角。
-const CARD_RADIUS: f64 = 8.0;
+const CARD_RADIUS: f64 = 10.0;
+
+/// 项与项之间的分隔线上下各留多少。
+const ITEM_PAD: f64 = 10.0;
+
+/// 卡片上方小标题的字高、它与卡片的距离、带标题的卡片比普通卡片多离上一张多远。
+const HEADING_HEIGHT: f64 = 16.0;
+const HEADING_GAP: f64 = 6.0;
+const HEADING_EXTRA: f64 = 8.0;
 
 /// 页内左右留白：控件从卡片内侧起摆。
 pub const PAGE_PADDING: f64 = CARD_MARGIN + CARD_PAD_X;
 
-/// 标题列的宽度（标题右对齐贴着控件）。
+/// 表格式内容（统计页）第一列的宽度。
 pub const LABEL_WIDTH: f64 = 110.0;
-
-/// 控件列的 x：标题列 + 间隔。
-pub const CONTROL_X: f64 = PAGE_PADDING + LABEL_WIDTH + 10.0;
 
 /// 每页的内容宽度。
 pub const PAGE_WIDTH: f64 = 560.0;
@@ -64,6 +70,12 @@ pub struct Layout {
 
     /// 已经结束的组：卡片的（顶部距离, 底部距离）。
     groups: Vec<(f64, f64)>,
+
+    /// 项与项之间分隔线的顶部距离。
+    separators: Vec<f64>,
+
+    /// 接下来的说明小字相对左留白缩进多少：跟在勾选框后面的要对齐勾选框的文字，不对齐方框。
+    note_indent: f64,
 }
 
 impl Layout {
@@ -78,6 +90,8 @@ impl Layout {
             group_start: start,
             group_bottom: start,
             groups: Vec::new(),
+            separators: Vec::new(),
+            note_indent: 0.0,
         }
     }
 
@@ -89,9 +103,62 @@ impl Layout {
         }
     }
 
-    /// 控件列从 [`CONTROL_X`] 到右边留白之间的宽度。
-    pub fn control_width(&self) -> f64 {
-        self.width - CONTROL_X - PAGE_PADDING
+    /// 右对齐的控件宽 `width` 时的 x（贴着右留白）。
+    pub fn right_x(&self, width: f64) -> f64 {
+        self.width - PAGE_PADDING - width
+    }
+
+    /// 开始新的一项：卡片里前面已经有东西就先画一条分隔线。不画卡片的布局器里什么都不做。
+    pub fn begin_item(&mut self) {
+        self.note_indent = 0.0;
+        if !self.cards || self.group_bottom <= self.group_start {
+            return;
+        }
+        // `top` 已经含上一行的行距，分隔线按上一行的底边算，上下留白才对称
+        let line = self.top - ROW_GAP + ITEM_PAD;
+        self.separators.push(line);
+        self.top = line + 1.0 + ITEM_PAD;
+    }
+
+    /// 设置接下来说明小字的缩进（见 `note_indent`）。
+    pub fn set_note_indent(&mut self, indent: f64) {
+        self.note_indent = indent;
+    }
+
+    /// 当前说明小字的缩进。
+    pub fn note_indent(&self) -> f64 {
+        self.note_indent
+    }
+
+    /// 把当前行往上提一点：说明小字要贴着它说明的那一行，不能隔一整个行距。
+    pub fn pull_up(&mut self, distance: f64) {
+        if self.top - distance >= self.group_bottom {
+            self.top -= distance;
+        }
+    }
+
+    /// 回到刚换过行的那一行（高 `height`）：要在同一行再补一个控件时用，补完照原样再 `next_row` 一次。
+    pub fn pull_back_row(&mut self, height: f64) {
+        self.top -= height + ROW_GAP;
+    }
+
+    /// 结束当前组，并在下一张卡片上方放一行小标题（`label` 的字体颜色由调用方定）。
+    pub fn heading(&mut self, label: &NSView) {
+        self.end_group();
+        let mut top = self.top - CARD_PAD_Y;
+        if !self.groups.is_empty() {
+            top += HEADING_EXTRA;
+        }
+        self.placed.push((
+            label.retain(),
+            CARD_MARGIN + 4.0,
+            top,
+            self.width - 2.0 * CARD_MARGIN - 8.0,
+            HEADING_HEIGHT,
+        ));
+        self.top = top + HEADING_HEIGHT + HEADING_GAP + CARD_PAD_Y;
+        self.group_start = self.top;
+        self.group_bottom = self.top;
     }
 
     /// 从左留白到右留白的整行宽度。
@@ -104,6 +171,13 @@ impl Layout {
         self.group_bottom = self.group_bottom.max(self.top + height);
         self.placed
             .push((view.retain(), x, self.top, width, height));
+    }
+
+    /// 在当前行放一个控件，比行顶再低 `offset`（一行里比行高矮的文字用它对到垂直居中）。
+    pub fn place_lowered(&mut self, view: &NSView, x: f64, offset: f64, width: f64, height: f64) {
+        self.group_bottom = self.group_bottom.max(self.top + offset + height);
+        self.placed
+            .push((view.retain(), x, self.top + offset, width, height));
     }
 
     /// 放一个想撑满剩余高度的控件。卡片布局下窗口高度随页伸缩、页底没有余量，所以等同 [`Self::place`]，
@@ -128,6 +202,7 @@ impl Layout {
         self.top = card_bottom + CARD_GAP + CARD_PAD_Y;
         self.group_start = self.top;
         self.group_bottom = self.top;
+        self.note_indent = 0.0;
     }
 
     /// 到目前为止用掉的高度（含顶部留白与最后一张卡片的底边；不画卡片时就是当前行的顶部）。
@@ -155,6 +230,14 @@ impl Layout {
                 ));
                 container.addSubview(&card);
             }
+            for top in &self.separators {
+                let line = separator(container);
+                line.setFrame(NSRect::new(
+                    NSPoint::new(PAGE_PADDING, total_height - top - 1.0),
+                    NSSize::new(self.width - PAGE_PADDING - CARD_MARGIN - 1.0, 1.0),
+                ));
+                container.addSubview(&line);
+            }
         }
         for (view, x, top, width, height) in self.placed {
             let y = total_height - top - height;
@@ -164,7 +247,18 @@ impl Layout {
     }
 }
 
-/// 一张卡片：圆角、控件背景色、细分隔线描边，深浅色跟系统。
+/// 项之间的分隔线：一像素高的无边框色块，从左留白一直画到卡片右边。
+fn separator(container: &NSView) -> Retained<NSBox> {
+    let mtm = objc2::MainThreadMarker::from(container);
+    let line = NSBox::initWithFrame(mtm.alloc(), NSRect::ZERO);
+    line.setBoxType(NSBoxType::Custom);
+    line.setTitlePosition(NSTitlePosition::NoTitle);
+    line.setBorderWidth(0.0);
+    line.setFillColor(&NSColor::separatorColor());
+    line
+}
+
+/// 一张卡片：圆角、比窗口底色略深一点的填充、细分隔线描边，深浅色跟系统。
 fn card(container: &NSView) -> Retained<NSBox> {
     let mtm = objc2::MainThreadMarker::from(container);
     let card = NSBox::initWithFrame(mtm.alloc(), NSRect::ZERO);
@@ -174,6 +268,7 @@ fn card(container: &NSView) -> Retained<NSBox> {
     card.setCornerRadius(CARD_RADIUS);
     card.setBorderWidth(1.0);
     card.setBorderColor(&NSColor::separatorColor());
-    card.setFillColor(&NSColor::controlBackgroundColor());
+    // 文字色压到很淡当填充：浅色下是一层浅灰、深色下是一层浅白，都比窗口底色突出一点
+    card.setFillColor(&NSColor::labelColor().colorWithAlphaComponent(0.035));
     card
 }

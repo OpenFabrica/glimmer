@@ -9,7 +9,7 @@ use objc2_foundation::{NSPoint, NSRect, NSSize};
 
 use crate::host::DictionaryInfo;
 use crate::preferences::controls::{
-    NOTE_HEIGHT, button, checkbox, note_full, set_checked, small_label,
+    NOTE_HEIGHT, button, checkbox, note_full, row_button, set_checked, small_label,
 };
 use crate::preferences::layout::{Layout, PAGE_PADDING, PAGE_WIDTH, ROW_HEIGHT};
 use crate::preferences::setting::Setting;
@@ -47,8 +47,7 @@ impl DictionariesPage {
         target: &Retained<PreferencesTarget>,
     ) -> Self {
         let import = button(mtm, "导入词库…", Setting::ImportDictionary, target);
-        layout.place(&import, PAGE_PADDING, 140.0, ROW_HEIGHT + 4.0);
-        layout.next_row(ROW_HEIGHT + 4.0);
+        row_button(layout, mtm, "附加词库", &import);
         note_full(
             layout,
             mtm,

@@ -2,7 +2,9 @@
 mod state;
 mod table;
 use crate::preferences::{
-    controls::{button, checkbox, note_full, row_popup, select, set_checked, text_field},
+    controls::{
+        button, checkbox, note_full, row_checkbox, row_popup, select, set_checked, text_field,
+    },
     layout::{Layout, PAGE_PADDING, ROW_HEIGHT},
     setting::Setting,
     target::PreferencesTarget,
@@ -106,13 +108,7 @@ impl PhrasesPage {
             Setting::SystemTextReplacements,
             target,
         );
-        layout.place(
-            &system_replacements,
-            PAGE_PADDING,
-            layout.inner_width(),
-            ROW_HEIGHT,
-        );
-        layout.next_row(ROW_HEIGHT);
+        row_checkbox(layout, &system_replacements);
         note_full(
             layout,
             mtm,

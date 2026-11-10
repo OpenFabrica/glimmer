@@ -16,11 +16,14 @@ use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 
 use self::button::FontPopUpButton;
 use self::source::FontListSource;
-use super::controls::caption;
-use super::layout::{CONTROL_X, LABEL_WIDTH, Layout, PAGE_PADDING, ROW_HEIGHT};
+use super::controls::row_right;
+use super::layout::{Layout, ROW_HEIGHT};
 
 /// 下拉框宽度。
 const POPOVER_WIDTH: f64 = 280.0;
+
+/// 页面上那个弹出按钮的宽度。
+const BUTTON_WIDTH: f64 = 200.0;
 
 /// 列表高度：够看十来行。
 const LIST_HEIGHT: f64 = 240.0;
@@ -43,15 +46,7 @@ impl FontPicker {
     ) -> Self {
         let source = FontListSource::new(mtm, families);
         let button = FontPopUpButton::new(mtm, source.clone());
-        let label = caption(mtm, title);
-        layout.place(&label, PAGE_PADDING, LABEL_WIDTH, ROW_HEIGHT);
-        layout.place(
-            &button,
-            CONTROL_X,
-            layout.control_width().min(200.0),
-            ROW_HEIGHT,
-        );
-        layout.next_row(ROW_HEIGHT);
+        row_right(layout, mtm, title, &button, BUTTON_WIDTH);
 
         let inner_width = POPOVER_WIDTH - INSET * 2.0;
         let search = NSSearchField::initWithFrame(

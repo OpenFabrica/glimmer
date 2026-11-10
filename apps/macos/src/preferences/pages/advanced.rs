@@ -5,8 +5,10 @@ use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::NSButton;
 
-use crate::preferences::controls::{button, checkbox, note_full, row_checkbox, set_checked};
-use crate::preferences::layout::{Layout, PAGE_PADDING, ROW_HEIGHT};
+use crate::preferences::controls::{
+    button, checkbox, note_full, row_button, row_checkbox, set_checked,
+};
+use crate::preferences::layout::Layout;
 use crate::preferences::setting::Setting;
 use crate::preferences::target::PreferencesTarget;
 
@@ -29,8 +31,7 @@ impl AdvancedPage {
             Setting::OpenConfigFile,
             target,
         );
-        layout.place(&open, PAGE_PADDING, 220.0, ROW_HEIGHT + 4.0);
-        layout.next_row(ROW_HEIGHT + 4.0);
+        row_button(layout, mtm, "全部设置", &open);
         note_full(
             layout,
             mtm,
@@ -45,8 +46,7 @@ impl AdvancedPage {
             "会把敲的拼音与上屏的文字记进日志，只在配合作者排查问题时打开，查完关掉。",
         );
         let export = button(mtm, "打包日志到桌面", Setting::ExportLogs, target);
-        layout.place(&export, PAGE_PADDING, 160.0, ROW_HEIGHT + 4.0);
-        layout.next_row(ROW_HEIGHT + 4.0);
+        row_button(layout, mtm, "运行日志", &export);
         layout.end_group();
         let learning = checkbox(mtm, "学习输入习惯", Setting::Learning, target);
         row_checkbox(layout, &learning);
@@ -55,9 +55,8 @@ impl AdvancedPage {
             mtm,
             "按你的选择调整候选顺序、记新词与敲错纠正。关掉后不再学，已学的仍参与排序；学习数据在数据目录里，删掉即清空。",
         );
-        let learn = button(mtm, "从文件学习…", Setting::LearnText, target);
-        layout.place(&learn, PAGE_PADDING, 160.0, ROW_HEIGHT + 4.0);
-        layout.next_row(ROW_HEIGHT + 4.0);
+        let learn = button(mtm, "选择文件…", Setting::LearnText, target);
+        row_button(layout, mtm, "从文件学习", &learn);
         note_full(
             layout,
             mtm,
@@ -72,8 +71,7 @@ impl AdvancedPage {
             "每次上屏记一行：敲的键、看到的候选、选了哪个。只写在这台电脑的数据目录里，不上传；用来离线评测排序、训练个人模型。",
         );
         let clear = button(mtm, "清空输入日志", Setting::ClearInputLog, target);
-        layout.place(&clear, PAGE_PADDING, 160.0, ROW_HEIGHT + 4.0);
-        layout.next_row(ROW_HEIGHT + 4.0);
+        row_button(layout, mtm, "已有记录", &clear);
         Self {
             verbose,
             learning,

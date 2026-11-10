@@ -7,10 +7,10 @@ use objc2_app_kit::{NSButton, NSPopUpButton, NSSecureTextField, NSTextField};
 use objc2_foundation::NSString;
 
 use crate::preferences::controls::{
-    button, checkbox, note, row_checkbox, row_control, row_popup, secure_field, select,
+    button, checkbox, note, row_button, row_checkbox, row_control, row_popup, secure_field, select,
     set_checked, small_label, text_field,
 };
-use crate::preferences::layout::{Layout, PAGE_PADDING, ROW_HEIGHT};
+use crate::preferences::layout::Layout;
 use crate::preferences::setting::Setting;
 use crate::preferences::target::PreferencesTarget;
 
@@ -52,6 +52,7 @@ impl CloudPage {
             mtm,
             "随包的小模型在本机给整句候选重新排序，全程离线；停键后几十毫秒生效。关掉只用词库统计。",
         );
+        layout.end_group();
         let enabled = checkbox(mtm, "启用云联想", Setting::CloudEnabled, target);
         row_checkbox(layout, &enabled);
         note(
@@ -89,15 +90,15 @@ impl CloudPage {
             mtm,
             "文本框按回车保存。密钥只保存在这台电脑上，不会随配置文件导出，也不显示已填的值。",
         );
-        let test = button(mtm, "测试连接", Setting::TestCloud, target);
-        layout.place(&test, PAGE_PADDING, 120.0, ROW_HEIGHT + 4.0);
-        layout.next_row(ROW_HEIGHT + 4.0);
+        let test = button(mtm, "测试", Setting::TestCloud, target);
+        row_button(layout, mtm, "测试连接", &test);
         note(
             layout,
             mtm,
             "用上面填的地址、模型、密钥发一条最小请求，结果显示在窗口底部。输入法进程看不到终端里的代理变量，走不通时先查这个。",
         );
         let requests = small_label(mtm, "");
+        requests.setAlignment(objc2_app_kit::NSTextAlignment::Right);
         row_control(layout, mtm, "本月请求", &requests);
         Self {
             local_model,

@@ -19,6 +19,7 @@ mod pages;
 mod panel;
 mod setting;
 mod sidebar;
+mod status_pill;
 mod target;
 mod window;
 

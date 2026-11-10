@@ -14,10 +14,10 @@ use objc2_foundation::NSArray;
 
 use crate::candidates::{CandidateColors, available_families};
 use crate::preferences::controls::{
-    button, caption, color_well, note, row_popup, select, set_well_color,
+    button, color_well, note, row_button, row_popup, row_right, select, set_well_color,
 };
 use crate::preferences::font_picker::FontPicker;
-use crate::preferences::layout::{CONTROL_X, LABEL_WIDTH, Layout, PAGE_PADDING, ROW_HEIGHT};
+use crate::preferences::layout::Layout;
 use crate::preferences::setting::Setting;
 use crate::preferences::target::PreferencesTarget;
 
@@ -72,14 +72,13 @@ impl CandidatesPage {
         let background = row_color_well(layout, mtm, "背景颜色", Setting::BackgroundColor, target);
         let reset = button(mtm, "恢复配色的颜色", Setting::ResetColors, target);
         let highlight = row_color_well(layout, mtm, "高亮颜色", Setting::HighlightColor, target);
-        // 恢复按钮单独一行，与取色器左对齐
-        layout.place(&reset, CONTROL_X, 150.0, ROW_HEIGHT);
-        layout.next_row(ROW_HEIGHT);
+        row_button(layout, mtm, "自选的颜色", &reset);
         note(
             layout,
             mtm,
             "每套配色有浅色、深色两版，跟着外观切换；自己挑的颜色不分深浅，字色按底色自动选。只对微明渲染器生效。",
         );
+        layout.end_group();
         let layout_titles: Vec<String> = LayoutMode::ALL
             .iter()
             .map(|l| l.label().to_owned())
@@ -99,6 +98,7 @@ impl CandidatesPage {
             target,
         );
         note(layout, mtm, "微明渲染器让候选窗口在各平台一致。");
+        layout.end_group();
         let font = FontPicker::build(layout, mtm, "字体", available_families(mtm));
         note(
             layout,
@@ -219,7 +219,7 @@ impl CandidatesPage {
     }
 }
 
-/// 一行「标题 + 取色器」，取色器不占满控件列；不换行，调用方可在右边再放东西。
+/// 一行「标题 + 取色器」。
 fn row_color_well(
     layout: &mut Layout,
     mtm: MainThreadMarker,
@@ -228,9 +228,6 @@ fn row_color_well(
     target: &PreferencesTarget,
 ) -> Retained<NSColorWell> {
     let well = color_well(mtm, setting, target);
-    let label = caption(mtm, title);
-    layout.place(&label, PAGE_PADDING, LABEL_WIDTH, ROW_HEIGHT);
-    layout.place(&well, CONTROL_X, WELL_WIDTH, ROW_HEIGHT);
-    layout.next_row(ROW_HEIGHT);
+    row_right(layout, mtm, title, &well, WELL_WIDTH);
     well
 }
