@@ -1,5 +1,6 @@
 use foldhash::{HashMap, HashMapExt};
 
+use super::kept_sums::KeptSums;
 use super::{Context, Interpolation, MAX_USER_TRANSITIONS, SENTENCE_START};
 
 /// 个人 n-gram：用户上屏过的词序列计数（二元 + 三元），随上屏在线更新，进整句转换与词级排序的打分。
@@ -27,6 +28,9 @@ pub struct UserNgram {
 
     /// 前二词 → (前词 → 这对上文的总次数)，算三元条件概率的分母。
     triple_totals: HashMap<String, HashMap<String, u32>>,
+
+    /// 长行的折后计数之和（绝对折扣的回退质量要它）。按行地址缓存，所以每个改计数的方法开头都要清。
+    kept_sums: KeptSums,
 }
 
 impl UserNgram {
@@ -40,6 +44,7 @@ impl UserNgram {
         if word.is_empty() || times == 0 {
             return;
         }
+        self.kept_sums.clear();
         let previous = context.previous.unwrap_or(SENTENCE_START);
         *self
             .pairs
@@ -74,6 +79,7 @@ impl UserNgram {
 
     /// 退回 `times` 份转移（用户撤销了刚才的上屏）：减到零就删掉，没记过的不动。
     pub fn unrecord(&mut self, context: Context<'_>, word: &str, times: u32) {
+        self.kept_sums.clear();
         let previous = context.previous.unwrap_or(SENTENCE_START);
         if let Some(next) = self.pairs.get_mut(previous) {
             let removed = remove_times(next, word, times);
@@ -111,6 +117,7 @@ impl UserNgram {
 
     /// 忘掉一个词：删掉它在任何位置出现的全部转移，重算各项合计。返回删掉的二元计数总和。
     pub fn forget_word(&mut self, word: &str) -> u32 {
+        self.kept_sums.clear();
         let mut removed = 0u32;
         if let Some(next) = self.pairs.remove(word) {
             for (following, count) in next {
@@ -245,15 +252,26 @@ impl UserNgram {
         let static_prob = base_log_prob.exp();
         let unigram = f64::from(self.count(word)) / self.total as f64;
         let lambda = interpolation.lambda;
-        let (kept, freed) = discount_row(pairs, context_total, word, interpolation.bigram_discount);
+        let (kept, freed) = discount_row(
+            &self.kept_sums,
+            pairs,
+            context_total,
+            word,
+            interpolation.bigram_discount,
+        );
         let bigram = lambda * (kept + freed * static_prob) + (1.0 - lambda) * unigram;
         let personal = match context
             .previous
             .and_then(|p| self.triple_row(context.earlier, p))
         {
             Some((next, triple_total)) if triple_total > 0 => {
-                let (kept, freed) =
-                    discount_row(next, triple_total, word, interpolation.trigram_discount);
+                let (kept, freed) = discount_row(
+                    &self.kept_sums,
+                    next,
+                    triple_total,
+                    word,
+                    interpolation.trigram_discount,
+                );
                 kept + freed * bigram
             }
             _ => bigram,
@@ -427,13 +445,16 @@ impl UserNgram {
 /// 折出来的质量按**实际**折掉的算（`1 − Σ max(c − D, 0)/total`），不是惯用的 `D·类数/total`：
 /// 个人数据里计数比 D 小的条目占多数（一次事件记 1 或 2 份），那些条目折不满 D，
 /// 按 `D·类数` 算会把回退质量放大到超过 1（D=2、一行全是 1 时算出来是 2），整行概率不再归一。
-/// 行都很短（一个前词后面通常只有几个词），这里现算不缓存。
-fn discount_row(next: &HashMap<String, u32>, total: u32, word: &str, discount: f64) -> (f64, f64) {
+/// 多数行很短（一个前词后面通常只有几个词），但句首那一行会长到上万条：折后计数之和走 [`KeptSums`]，长行只算一次。
+fn discount_row(
+    kept_sums: &KeptSums,
+    next: &HashMap<String, u32>,
+    total: u32,
+    word: &str,
+    discount: f64,
+) -> (f64, f64) {
     let total = f64::from(total);
-    let kept_sum: f64 = next
-        .values()
-        .map(|count| (f64::from(*count) - discount).max(0.0))
-        .sum();
+    let kept_sum = kept_sums.of(next, discount);
     let seen = next.get(word).copied().unwrap_or(0);
     let kept = (f64::from(seen) - discount).max(0.0) / total;
     (kept, (1.0 - kept_sum / total).clamp(0.0, 1.0))
@@ -725,5 +746,32 @@ mod tests {
         model.unrecord(Context::after("好的"), "啊", 5);
         assert!(model.is_empty());
         assert_eq!(model.transition_count(), 0);
+    }
+
+    /// 句首那一行长到走缓存之后，改计数的每个入口都得让缓存作废：每一步的 blend 都要与从同一份 TSV 新解析出来的对象逐位相同。
+    #[test]
+    fn long_rows_stay_exact_across_every_mutation() {
+        let mut model = UserNgram::default();
+        for i in 0..200 {
+            model.record_times(Context::START, &format!("词{i}"), i % 4 + 1);
+        }
+        let interpolation = Interpolation::default();
+        let check = |model: &UserNgram, step: &str| {
+            let fresh = UserNgram::parse(&model.to_tsv()).unwrap();
+            for word in ["词0", "词7", "词199", "新词", "没见过"] {
+                let cached = model.blend(Context::START, word, -6.0, &interpolation);
+                let exact = fresh.blend(Context::START, word, -6.0, &interpolation);
+                assert_eq!(cached.to_bits(), exact.to_bits(), "{step}：{word}");
+            }
+        };
+        check(&model, "初始");
+        model.record_times(Context::START, "新词", 3);
+        check(&model, "记录之后");
+        model.unrecord(Context::START, "词7", 2);
+        check(&model, "撤销之后");
+        assert!(model.forget_word("词199") > 0);
+        check(&model, "忘词之后");
+        // 克隆不带走缓存，但数一样
+        check(&model.clone(), "克隆");
     }
 }

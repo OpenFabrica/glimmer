@@ -27,7 +27,7 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
 
 ## crates/glimmer-core
 
-文字准确率增量改进见 [独立验收记录](input-accuracy.md)：`correction/local.rs` 对 25–128 字母断点附近做单处修复，`engine/query/context_word.rs` 在有上文且神经分齐备时提升完整词。共用整句装配位于 `engine/query/conversion.rs`。筛词与成分语言概率校准另作数据实验，不覆盖 `data/generated/`。
+文字准确率增量改进见 [独立验收记录](input-accuracy.md)：`correction/local.rs` 对 25–128 字母断点附近做单处修复（接着敲、断点没动时沿用上一键选出的修复，`correction::StickyRepairs`，不重新枚举与初筛），`engine/query/context_word.rs` 在有上文且神经分齐备时提升完整词。共用整句装配位于 `engine/query/conversion.rs`。筛词与成分语言概率校准另作数据实验，不覆盖 `data/generated/`。
 
 模块：`composition` / `parser` / `correction`（拼写纠错：整段一处编辑的候选纠正 + `typo` 音节级敲错变体表，后者进整句词图当带代价的边）/
 `candidate` / `ranking` / `shortcut` / `sentence` / `fuzzy` / `shuangpin`（双拼：四套方案键位表、键 → 全拼解码与消耗换算）/ `zhuyin`（大千注音：键 → 注音符号 → 拼音，`[general] zhuyin` 开关，声调只判音节完整不进查询）/
@@ -95,6 +95,7 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
 - **个人 n-gram 怎么插值**（`sentence::UserNgram::blend`）：两层绝对折扣，每层折出来的质量给下一层——
   三元 `max(c(u,v,w) − D₃, 0)/c(u,v)` 回退到二元，二元 `max(c(v,w) − D₂, 0)/c(v)` 回退到**静态模型** P(w|v)（不是个人一元），
   个人一元 `c(w)/N` 只占 `1 − USER_LAMBDA`（0.8）那份兜底；最后按 μ = c(v)/(c(v) + `CONFIDENCE_K` 16)、封顶 `MAX_CONFIDENCE` 0.5 与静态模型插值。
+  回退质量要整行的 `Σ max(次数 − D, 0)`：`sentence::KeptSums` 按行缓存（32 条以上的行，键是行地址 + 折扣值），`UserNgram` 改计数的入口都清它；句首行会长到上万条，不缓存每键多花几毫秒。
   `BIGRAM_DISCOUNT` = `TRIGRAM_DISCOUNT` = 2（`--tune d2=` / `d3=`）与记录侧是同一把尺：一次普通事件记 `TRANSITION_WEIGHT` 2 份，
   正好被扣光、抬不动首选，同一条接续再来一次才算数；用户翻下去改选的记 `EXPLICIT_TRANSITION_WEIGHT` 4 份，一次就压得过一次回声。
   折出来的质量按实际折掉的算，不是 `D·类数/总数`（个人数据里计数比 D 小的占多数，后者会超过 1）。数字与取舍见 `constant-sweep.md`。
@@ -346,7 +347,7 @@ Windows / Linux 空闲时的空格壳不送（过滤器只送空闲的标点与�
 - `--lm <主模型.qj> --lm-mix <第二模型.qj> --lm-mix-weight 0.2`：实验性概率插值，第二模型权重有限且在 0–1 内；不提供 `--lm-mix` 时行为不变。`tools/eval/doubao/compare.py` 用冻结输入对比原库 / 加词库 / 换模型 / 混合，报告输入 hash 与原始 CLI 结果。
 
 - `--predict` 强制开云联想并等结果打印，交互模式下上屏后也联想。
-- `--typing` 逐键计时（性能测试用 release 构建跑，目标每键 10 ms 以内）。
+- `--typing` 逐键计时（性能测试用 release 构建跑，目标每键 10 ms 以内）。`--typing-context <文字>` 先把这段当应用光标前文给引擎；量真实耗时要同时带 `--config` 与 `--user-dict` 指向真实数据的副本——个人 n-gram 的量直接决定排序耗时。
 - `--chinese-first` 打开中文优先（`[general] chinese_first = true` 的排法），配合 `--replay` 比两种英文词位置。
 - `--replay <input-log.jsonl>` 回放评测：把日志里每次上屏的键重新喂给引擎，按来源算首选 / 前五命中率、平均名次、不在候选的条数，打印没命中的例子（`--misses N`）；
   只在内存里学习不写文件，加 `--user-dict` 可带上现有学习数据。日志每条带 `scheme`，回放在 `replay/scheme.rs` 的 `SchemeSwitcher` 里按它切双拼 / 注音 / 五笔 / 混输
@@ -408,6 +409,8 @@ IMK 输入法，源码按 `app / host / imk / candidates / menubar / preferences
 - 输入法菜单（状态项 + 系统输入源菜单）与偏好设置窗口都是配置文件的前端：只写 `config.toml`，`Host::apply_config` 一条通路热加载，激活期间每秒看一次文件 mtime。
 - 按键延迟打点（`host/latency`，`LatencyRecorder`）：`handleEvent` 起止各调一次，`refresh` / `render` / `note_application` 里分段累计，重画过候选的键才计样本；`Host::tick` 每 60 秒写一行 info 日志
   `按键延迟（毫秒 p50/p95/最慢）：送达 … 读应用 … 查询 … 写应用 … 显示 … 首帧 … 重排定稿 …`。送达 = `NSEvent.timestamp` 到开始处理，重排定稿 = 这一键的神经分全部到齐。只记耗时不记内容。
+  行尾另有 `查询按字母数：首键 …×n，2–8 …，9–24 …，25+ …`（`LengthBucket`，`×n` 是样本数）：查询那段按这一键查询时缓冲区的字母数再拆，边界是首键（单字母前缀命中最多）与 25（长串局部纠错的门槛）。
+  一键的「查询」超过 8 ms 另记一行 `慢查询（毫秒） letters= parse= lookup= rank= annotate= rest= total=`（`note_query`，两次汇报之间最多 12 行）：前三段是 Engine 自己量的 `Timings`，`rest` 是收神经分、给上文、重置会话。
 - 每键对应用的往返：应用标识只在还没有时才问（`note_application`，激活时已取）；候选窗 `CandidateWindow::show` 位置尺寸没变只重画内容，排前与查 Space 只在从收起到显示的那一帧做（`shown`）。
 - `apps/macos/scripts/bundle.sh --install` 打包安装（开发用）：`/Library/Input Methods/` 已有 pkg 装的正式版就 sudo 覆盖它，否则装 `~/Library/Input Methods/`；
   **两处不能并存**（同 bundle ID 两份时系统拉起挑错路径、选了输入法立刻退回上一个，2026-09-18 踩到），pkg 的 postinstall 反过来把 `~/Library` 的开发版挪到数据目录 `Glimmer-dev-<时间>.app.bak`；
