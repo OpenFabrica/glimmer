@@ -3,7 +3,7 @@ use objc2_foundation::{NSBundle, NSString};
 /// 从主 bundle 的 Info.plist 读出的输入法身份信息。
 #[derive(Debug, Clone)]
 pub struct BundleInfo {
-    /// `InputMethodConnectionName`，IMK 用它注册 NSConnection。
+    /// IMK 默认连接名 `<bundle id>.Connection`，与系统客户端查找的名称一致。
     pub connection_name: String,
 
     /// `CFBundleIdentifier`。
@@ -19,7 +19,10 @@ pub struct BundleInfo {
 impl BundleInfo {
     /// 读不到时回退到编译期常量，方便在 `.app` 之外直接跑二进制看日志。
     pub fn from_main_bundle() -> Self {
-        let bundle = NSBundle::mainBundle();
+        Self::from_bundle(&NSBundle::mainBundle())
+    }
+
+    pub(super) fn from_bundle(bundle: &NSBundle) -> Self {
         let identifier = bundle
             .bundleIdentifier()
             .map(|s| s.to_string())
@@ -28,7 +31,7 @@ impl BundleInfo {
             .objectForInfoDictionaryKey(&NSString::from_str("InputMethodConnectionName"))
             .and_then(|value| value.downcast::<NSString>().ok())
             .map(|s| s.to_string())
-            .unwrap_or_else(|| format!("{identifier}_Connection"));
+            .unwrap_or_else(|| format!("{identifier}.Connection"));
         let version = bundle
             .objectForInfoDictionaryKey(&NSString::from_str("CFBundleShortVersionString"))
             .and_then(|value| value.downcast::<NSString>().ok())

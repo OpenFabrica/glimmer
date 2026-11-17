@@ -417,6 +417,7 @@ IMK 输入法，源码按 `app / host / imk / candidates / menubar / preferences
   同一路径反复覆盖不用注销，换路径要注销再登录。`--pkg` 做分发用的 pkg（装 `/Library/Input Methods/`，postinstall 跑 `glimmer-macos --register`
   注册、启用并切成当前输入源；签名 / 公证靠 `GLIMMER_SIGN_IDENTITY` / `GLIMMER_INSTALLER_IDENTITY` / `GLIMMER_NOTARY_PROFILE`，没设就 ad-hoc；`GLIMMER_TARGET` 指定架构，
   成品 `target/pkg/Glimmer-<版本>-<arm64|x86_64>.pkg`）；`scripts/uninstall.sh` 卸载。
+- macOS IMK 连接名使用 `<bundle id>.Connection`，`Info.plist` 不声明自定义 `InputMethodConnectionName`。macOS 27.2.1 会拒绝非 Apple 白名单的自定义值并回退到点号名称；旧的 `_Connection` 与系统解析名称不一致。本机结合访达重启及重新选择输入源后，用户已验证中文重命名与菜单恢复；不能只凭名称差异认定唯一根因。`tests/imk_connection.rs` 用真实 IMK 查找接口对照 `BundleInfo`，详见 [连接名排查](imk-connection.md)。
 - 日志在 `~/Library/Logs/Glimmer/`（按天分文件留 7 天，删了会重建），用户数据与配置在 `~/Library/Application Support/Glimmer/`。
 - 配置项：云联想 `[predict]`（偏好设置「云服务」页有「测试连接」按钮：`glimmer_predict::ConnectionTest` 起线程发一条最小请求，`Host` 用独立定时器 `CloudTestMonitor` 轮询结果显示到窗口底部；
   `reasoning_effort` 缺省 `none`，DeepSeek V4 默认思考，不关正文为空）；模糊音 `[fuzzy]` 默认都关；`[general]` 学习语言（`off` 不显示译文）/ 译词读音 `translation_reading`（关掉时 `Engine::annotate` 去掉音标 / 假名）/ 每页候选数 / 翻页键 / 外观 / 竖排横排 / 拼音显示位置 /

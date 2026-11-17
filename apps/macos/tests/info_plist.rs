@@ -39,7 +39,7 @@ fn string_list<'a>(dict: &'a Dictionary, key: &str) -> Vec<&'a str> {
         .collect()
 }
 
-/// TIS 登记输入源用的顶层身份键：连接名按 IMK 10.7 起的约定必须是 `<bundle id>_Connection`。
+/// TIS 登记输入源用的顶层身份键：不声明自定义连接名，客户端与服务端统一使用 IMK 默认名称。
 #[test]
 fn tis_registration_keys_are_present() {
     let plist = info_plist();
@@ -49,10 +49,9 @@ fn tis_registration_keys_are_present() {
         string(&plist, "CFBundleIdentifier"),
         "TISInputSourceID 要与 bundle id 一致，系统按它登记输入源"
     );
-    assert_eq!(
-        string(&plist, "InputMethodConnectionName"),
-        format!("{id}_Connection"),
-        "连接名必须是 <bundle id>_Connection，与 IMKServer 创建参数对得上"
+    assert!(
+        !plist.contains_key("InputMethodConnectionName"),
+        "不能声明自定义连接名：新系统拒绝非 Apple 白名单值，默认名称为 <bundle id>.Connection"
     );
     assert!(
         !string(&plist, "InputMethodServerControllerClass").is_empty(),

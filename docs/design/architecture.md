@@ -392,7 +392,7 @@ CC-CEDICT 表（`dict-convert cedict`）保留为备用来源，覆盖面广但�
   必须先 `GlimmerInputController::class()` 再建 IMKServer（2026-09-03 踩过）。
 - `define_class!` 里返回 `bool` 的方法体内不能 `return`（宏会把返回类型换成 ObjC `BOOL`），
   逻辑放到 inherent impl 里，宏内只做转发。
-- Info.plist 约定：bundle id 是 `app.glimmer.inputmethod`（其他平台外壳共用 `app.glimmer.` 前缀；官网域名后来改成 glimmerinput.app，bundle id 不跟着改，改了已安装的输入源要删掉重加），`TISInputSourceID` 与它相同，`InputMethodConnectionName` 必须是 `<bundle id>_Connection`；
+- Info.plist 约定：bundle id 是 `app.glimmer.inputmethod`（其他平台外壳共用 `app.glimmer.` 前缀；官网域名后来改成 glimmerinput.app，bundle id 不跟着改，改了已安装的输入源要删掉重加），`TISInputSourceID` 与它相同，不声明 `InputMethodConnectionName`，服务端用默认的 `<bundle id>.Connection`（`app/bundle.rs`）；macOS 27.2.1 的客户端拒绝非 Apple 白名单的自定义连接名，旧的 `_Connection` 会与系统回退名称不一致；
   `LSBackgroundOnly = true`；ad-hoc `codesign` 之后 Apple Silicon 才会加载。
   **输入模式**：`ComponentInputModeDict` 里声明单模式 `app.glimmer.inputmethod.Hans`（TextInputSources.h 规定的位置），
   系统登记、启用、切换的都是模式，顶层 ID 只是父项，所以 `--register` 启用的是 `tsVisibleInputModeOrderedArrayKey` 的第一项；
