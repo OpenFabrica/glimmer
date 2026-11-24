@@ -63,7 +63,12 @@ define_class!(
             }
             self.ivars().recording.set(true);
             self.ivars().shift_tap.borrow_mut().reset();
-            self.setTitle(&NSString::from_str(RECORDING_TITLE));
+            let title = if self.ivars().allow_speech.get() {
+                "按新键 / 按 Delete 清除"
+            } else {
+                RECORDING_TITLE
+            };
+            self.setTitle(&NSString::from_str(title));
         }
 
         #[unsafe(method(keyDown:))]
