@@ -12866,3 +12866,1375 @@
 默认好评	20	mo ren hao ping
 默认应用	20	mo ren ying yong
 鼠标手	20	shu biao shou
+# 第三轮（2026-12-02，做法与数字见 docs/notes/common-words.md「第三轮」）：第二轮候选池里 CEDICT 给了读音、合成次数 ≥ 200、当时没收的词重审一遍，
+# 只看次数最高的 2,800 条；这一轮收常识性的机构 / 学科 / 职务 / 方位词与专名（参议院 / 地中海 / 天文学家 / 地标），其中有第一轮人工丢掉的词（这一轮有意放宽）；仍丢碎片、百科腔、港台用词与低俗词。
+# 另加输入法与开发用语的人工清单 10 条（全拼 / 整句 / 根因 / 首屏，语料里没有的次数按 20）。含数词、合成次数超过 2000 的词不收（大一 / 同一 / 千年：成分相邻次数远高于成词次数，语言模型按相邻次数合成，会压过 大衣 / 统一）。审核由 LLM 单人一遍做完，未经人工逐条复核。词\t次数\t拼音
+政治人物	97108	zheng zhi ren wu
+获得者	25968	huo de zhe
+死后	23759	si hou
+立法会	22186	li fa hui
+准决赛	19661	zhun jue sai
+东南部	18243	dong nan bu
+西南部	18079	xi nan bu
+小行星带	17119	xiao xing xing dai
+参议院	16199	can yi yuan
+低气压	15056	di qi ya
+中场	13433	zhong chang
+陨石坑	12572	yun shi keng
+行政长官	12342	xing zheng zhang guan
+高级中学	12276	gao ji zhong xue
+参赛者	12030	can sai zhe
+大将军	11735	da jiang jun
+示威者	11648	shi wei zhe
+常委会	11514	chang wei hui
+天文学家	11446	tian wen xue jia
+地中海	11313	di zhong hai
+舞台剧	11128	wu tai ju
+国家级	11093	guo jia ji
+理事长	11039	li shi zhang
+副书记	10938	fu shu ji
+政治局	10821	zheng zhi ju
+统治者	10798	tong zhi zhe
+创办人	10605	chuang ban ren
+国会议员	10234	guo hui yi yuan
+委员长	9665	wei yuan zhang
+总统选举	9657	zong tong xuan ju
+民主主义	9406	min zhu zhu yi
+录音室	9356	lu yin shi
+理工大学	9339	li gong da xue
+死去	9324	si qu
+世纪末	9034	shi ji mo
+副总统	8887	fu zong tong
+铁路线	8873	tie lu xian
+水上	8711	shui shang
+大屠杀	8668	da tu sha
+天文学	8573	tian wen xue
+学士学位	8469	xue shi xue wei
+交汇处	8389	jiao hui chu
+化学式	8054	hua xue shi
+大都会	8013	da du hui
+教育家	7786	jiao yu jia
+专科学校	7528	zhuan ke xue xiao
+自由党	7476	zi you dang
+生下	7212	sheng xia
+副校长	7204	fu xiao zhang
+联邦政府	7068	lian bang zheng fu
+双人	7023	shuang ren
+名人堂	6812	ming ren tang
+地下铁	6747	di xia tie
+组成部分	6566	zu cheng bu fen
+副院长	6522	fu yuan zhang
+打入	6479	da ru
+占地面积	6458	zhan di mian ji
+高等法院	6456	gao deng fa yuan
+研究者	6455	yan jiu zhe
+地铁站	6382	di tie zhan
+化学家	6380	hua xue jia
+中南部	6212	zhong nan bu
+师范学院	6193	shi fan xue yuan
+商学院	6154	shang xue yuan
+多达	6145	duo da
+工业大学	6113	gong ye da xue
+足球协会	6070	zu qiu xie hui
+历史沿革	6000	li shi yan ge
+行省	5981	xing sheng
+全省	5964	quan sheng
+地标	5898	di biao
+识字率	5897	shi zi lv
+生物学家	5859	sheng wu xue jia
+带回	5852	dai hui
+副秘书长	5790	fu mi shu zhang
+自卫队	5758	zi wei dui
+当地居民	5734	dang di ju min
+水下	5731	shui xia
+有权	5718	you quan
+工学院	5706	gong xue yuan
+获奖者	5610	huo jiang zhe
+相互作用	5604	xiang hu zuo yong
+语言学	5504	yu yan xue
+民营化	5449	min ying hua
+总领事馆	5440	zong ling shi guan
+系主任	5372	xi zhu ren
+副部长	5327	fu bu zhang
+国际关系	5313	guo ji guan xi
+告示牌	5231	gao shi pai
+有所不同	5224	you suo bu tong
+大法官	5178	da fa guan
+国家元首	5164	guo jia yuan shou
+书法家	5144	shu fa jia
+自由式	5093	zi you shi
+党主席	5067	dang zhu xi
+嘻哈	5063	xi ha
+相对论	5035	xiang dui lun
+中西部	5012	zhong xi bu
+综合性	4986	zong he xing
+武装部队	4974	wu zhuang bu dui
+史学家	4969	shi xue jia
+市议会	4969	shi yi hui
+领衔主演	4904	ling xian zhu yan
+气象厅	4895	qi xiang ting
+地方法院	4894	di fang fa yuan
+动力学	4816	dong li xue
+领导者	4807	ling dao zhe
+军事行动	4733	jun shi xing dong
+司令官	4721	si ling guan
+会所	4706	hui suo
+交响乐团	4704	jiao xiang yue tuan
+配有	4676	pei you
+电影演员	4645	dian ying yan yuan
+军政府	4640	jun zheng fu
+皇太后	4608	huang tai hou
+光子	4603	guang zi
+领导小组	4589	ling dao xiao zu
+探险家	4576	tan xian jia
+新闻网	4572	xin wen wang
+剧作家	4490	ju zuo jia
+非正式	4484	fei zheng shi
+临时政府	4424	lin shi zheng fu
+神学院	4383	shen xue yuan
+特种部队	4370	te zhong bu dui
+达成协议	4351	da cheng xie yi
+中北部	4345	zhong bei bu
+地底	4316	di di
+人类学	4315	ren lei xue
+写真集	4298	xie zhen ji
+大调	4251	da diao
+载人	4246	zai ren
+大教堂	4218	da jiao tang
+广播节目	4217	guang bo jie mu
+生产总值	4191	sheng chan zong zhi
+比赛项目	4163	bi sai xiang mu
+常务理事	4162	chang wu li shi
+放出	4088	fang chu
+研究机构	4068	yan jiu ji gou
+钢琴家	4038	gang qin jia
+名义上	4014	ming yi shang
+皇太子	3997	huang tai zi
+歌剧院	3985	ge ju yuan
+独立战争	3983	du li zhan zheng
+重回	3925	chong hui
+行政管理	3917	xing zheng guan li
+政治学	3892	zheng zhi xue
+翻译家	3888	fan yi jia
+考古学家	3871	kao gu xue jia
+冰原	3870	bing yuan
+制造业	3844	zhi zao ye
+梦中	3830	meng zhong
+高出	3815	gao chu
+预选赛	3809	yu xuan sai
+超新星	3808	chao xin xing
+选择性	3794	xuan ze xing
+护卫舰	3752	hu wei jian
+黄金时段	3745	huang jin shi duan
+区长	3735	qu zhang
+语言学家	3728	yu yan xue jia
+评审团	3722	ping shen tuan
+新高	3718	xin gao
+早前	3673	zao qian
+言论自由	3673	yan lun zi you
+积分榜	3646	ji fen bang
+控制权	3641	kong zhi quan
+初级中学	3627	chu ji zhong xue
+恐惧症	3620	kong ju zheng
+使出	3591	shi chu
+中段	3556	zhong duan
+谋杀案	3529	mou sha an
+设计者	3496	she ji zhe
+档案馆	3482	dang an guan
+跨性别	3470	kua xing bie
+打死	3463	da si
+人偶	3441	ren ou
+外交政策	3437	wai jiao zheng ce
+单个	3404	dan ge
+城市规划	3385	cheng shi gui hua
+德比	3385	de bi
+区块	3354	qu kuai
+定居点	3351	ding ju dian
+门前	3323	men qian
+国际社会	3307	guo ji she hui
+管弦乐团	3268	guan xian yue tuan
+自由贸易	3265	zi you mao yi
+人形	3263	ren xing
+考古学	3235	kao gu xue
+热力学	3234	re li xue
+非营利	3225	fei ying li
+突击步枪	3207	tu ji bu qiang
+班上	3184	ban shang
+外省	3143	wai sheng
+决定性	3137	jue ding xing
+动植物	3130	dong zhi wu
+有罪	3099	you zui
+同盟国	3092	tong meng guo
+自然资源	3082	zi ran zi yuan
+武装力量	3076	wu zhuang li liang
+年老	3030	nian lao
+子集	3024	zi ji
+活动中心	3021	huo dong zhong xin
+沿海地区	3020	yan hai di qu
+财政部长	2982	cai zheng bu zhang
+总干事	2957	zong gan shi
+研究领域	2943	yan jiu ling yu
+不平等	2938	bu ping deng
+后部	2934	hou bu
+打成	2932	da cheng
+量子力学	2932	liang zi li xue
+非政府	2922	fei zheng fu
+矮人	2919	ai ren
+交通枢纽	2901	jiao tong shu niu
+接上	2885	jie shang
+君主制	2876	jun zhu zhi
+继承者	2874	ji cheng zhe
+外卡	2870	wai ka
+完赛	2854	wan sai
+大幅度	2849	da fu du
+行政机关	2839	xing zheng ji guan
+花式滑冰	2838	hua shi hua bing
+带去	2832	dai qu
+同时期	2830	tong shi qi
+制造厂	2828	zhi zao chang
+艺术节	2828	yi shu jie
+政府首脑	2805	zheng fu shou nao
+到此	2802	dao ci
+抱有	2800	bao you
+排出	2799	pai chu
+首家	2790	shou jia
+压倒性	2787	ya dao xing
+化学品	2784	hua xue pin
+航天局	2784	hang tian ju
+植物学家	2773	zhi wu xue jia
+商业区	2760	shang ye qu
+新闻稿	2758	xin wen gao
+草本植物	2757	cao ben zhi wu
+赛车手	2755	sai che shou
+次级	2747	ci ji
+贝斯手	2746	bei si shou
+研究生院	2735	yan jiu sheng yuan
+永久性	2719	yong jiu xing
+慈善家	2709	ci shan jia
+追随者	2693	zhui sui zhe
+机械工程	2681	ji xie gong cheng
+多用途	2673	duo yong tu
+不稳	2667	bu wen
+多国	2662	duo guo
+生态学	2642	sheng tai xue
+非官方	2635	fei guan fang
+继任者	2630	ji ren zhe
+金融机构	2625	jin rong ji gou
+加长	2622	jia chang
+省立	2622	sheng li
+本质上	2614	ben zhi shang
+体育运动	2604	ti yu yun dong
+爬行动物	2588	pa xing dong wu
+自由意志	2583	zi you yi zhi
+地质学家	2580	di zhi xue jia
+课长	2579	ke zhang
+报告书	2567	bao gao shu
+取回	2550	qu hui
+生命科学	2544	sheng ming ke xue
+脸部	2540	lian bu
+大面积	2533	da mian ji
+旧名	2526	jiu ming
+参加者	2515	can jia zhe
+时间点	2501	shi jian dian
+分给	2494	fen gei
+上位	2487	shang wei
+巡回演出	2474	xun hui yan chu
+教育厅	2466	jiao yu ting
+强烈反对	2445	qiang lie fan dui
+片名	2445	pian ming
+发展商	2437	fa zhan shang
+收藏家	2432	shou cang jia
+神学家	2430	shen xue jia
+合法性	2426	he fa xing
+病死	2418	bing si
+深爱	2416	shen ai
+驾驶舱	2415	jia shi cang
+奴隶制	2408	nu li zhi
+经济活动	2406	jing ji huo dong
+行者	2403	xing zhe
+地块	2398	di kuai
+工程学	2397	gong cheng xue
+大饭店	2392	da fan dian
+主办国	2389	zhu ban guo
+单日	2385	dan ri
+种族灭绝	2383	zhong zu mie jue
+国有企业	2381	guo you qi ye
+不顺	2379	bu shun
+转会费	2379	zhuan hui fei
+人类学家	2370	ren lei xue jia
+受害人	2364	shou hai ren
+公立学校	2360	gong li xue xiao
+变回	2354	bian hui
+民主化	2351	min zhu hua
+前部	2348	qian bu
+取得胜利	2342	qu de sheng li
+追上	2342	zhui shang
+社会服务	2331	she hui fu wu
+地质学	2323	di zhi xue
+上前	2320	shang qian
+公民投票	2318	gong min tou piao
+超级市场	2311	chao ji shi chang
+纪念堂	2310	ji nian tang
+立下	2309	li xia
+远征军	2309	yuan zheng jun
+小公主	2306	xiao gong zhu
+批评者	2306	pi ping zhe
+弹道导弹	2302	dan dao dao dan
+文化交流	2301	wen hua jiao liu
+专业人士	2296	zhuan ye ren shi
+发行商	2296	fa xing shang
+武装分子	2295	wu zhuang fen zi
+历史学	2294	li shi xue
+中等教育	2293	zhong deng jiao yu
+冒险者	2292	mao xian zhe
+荣誉博士	2286	rong yu bo shi
+水资源	2283	shui zi yuan
+新闻自由	2281	xin wen zi you
+新闻主播	2268	xin wen zhu bo
+不对称	2266	bu dui chen
+爱国者	2265	ai guo zhe
+政治立场	2262	zheng zhi li chang
+送去	2241	song qu
+技术人员	2228	ji shu ren yuan
+外长	2227	wai zhang
+大流行	2227	da liu xing
+远距离	2224	yuan ju li
+歌舞伎	2217	ge wu ji
+全天	2214	quan tian
+非线性	2203	fei xian xing
+长出	2201	zhang chu
+大股东	2192	da gu dong
+可变	2187	ke bian
+高处	2182	gao chu
+种族隔离	2179	zhong zu ge li
+中心点	2178	zhong xin dian
+有助	2157	you zhu
+反政府	2153	fan zheng fu
+等离子	2146	deng li zi
+国名	2145	guo ming
+长距离	2136	chang ju li
+路线图	2130	lu xian tu
+原点	2129	yuan dian
+抗议者	2124	kang yi zhe
+私有化	2117	si you hua
+同台	2115	tong tai
+听证会	2113	ting zheng hui
+旅行者	2111	lv xing zhe
+无用	2109	wu yong
+历史性	2098	li shi xing
+接下	2084	jie xia
+同时代	2082	tong shi dai
+度假区	2080	du jia qu
+人寿	2072	ren shou
+股份公司	2071	gu fen gong si
+元老院	2069	yuan lao yuan
+贸易中心	2068	mao yi zhong xin
+石灰岩	2060	shi hui yan
+异能	2055	yi neng
+污染物	2053	wu ran wu
+减小	2040	jian xiao
+新闻媒体	2037	xin wen mei ti
+高分子	2036	gao fen zi
+民间传说	2034	min jian chuan shuo
+自由派	2031	zi you pai
+传来	2028	chuan lai
+恐怖组织	2028	kong bu zu zhi
+选举人	2028	xuan ju ren
+少部分	2021	shao bu fen
+伦理学	2017	lun li xue
+办公大楼	2017	ban gong da lou
+航天飞机	2015	hang tian fei ji
+大口	2006	da kou
+公安机关	2005	gong an ji guan
+体育场馆	1989	ti yu chang guan
+退伍军人	1983	tui wu jun ren
+据估计	1982	ju gu ji
+商业中心	1977	shang ye zhong xin
+采取行动	1977	cai qu xing dong
+指挥中心	1976	zhi hui zhong xin
+政法委	1972	zheng fa wei
+学生运动	1966	xue sheng yun dong
+降下	1962	jiang xia
+立法机关	1960	li fa ji guan
+王座	1954	wang zuo
+多方面	1953	duo fang mian
+送人	1951	song ren
+排长	1945	pai zhang
+正太	1943	zheng tai
+申请人	1939	shen qing ren
+东北方	1932	dong bei fang
+性关系	1931	xing guan xi
+管理学	1925	guan li xue
+零售商	1925	ling shou shang
+新闻记者	1923	xin wen ji zhe
+连长	1919	lian zhang
+大都市	1918	da du shi
+早报	1917	zao bao
+普通高中	1916	pu tong gao zhong
+无限期	1913	wu xian qi
+服务区	1913	fu wu qu
+高风险	1909	gao feng xian
+副议长	1901	fu yi zhang
+历史人物	1901	li shi ren wu
+区间车	1891	qu jian che
+极好	1888	ji hao
+年满	1885	nian man
+公共设施	1883	gong gong she shi
+开拓者	1879	kai tuo zhe
+全城	1877	quan cheng
+遇难者	1877	yu nan zhe
+机动性	1867	ji dong xing
+入声	1866	ru sheng
+观察者	1864	guan cha zhe
+植物学	1852	zhi wu xue
+领导层	1850	ling dao ceng
+斯诺克	1843	si nuo ke
+历史事件	1837	li shi shi jian
+省市	1837	sheng shi
+天道	1836	tian dao
+行政部门	1831	xing zheng bu men
+政府机关	1830	zheng fu ji guan
+生物体	1825	sheng wu ti
+教育学	1820	jiao yu xue
+加时	1816	jia shi
+工人阶级	1812	gong ren jie ji
+赛博	1805	sai bo
+兄弟会	1804	xiong di hui
+西北方	1803	xi bei fang
+走入	1803	zou ru
+不正确	1792	bu zheng que
+施以	1791	shi yi
+家庭成员	1788	jia ting cheng yuan
+网格	1784	wang ge
+走线	1780	zou xian
+小城	1778	xiao cheng
+维生	1778	wei sheng
+一品	1773	yi pin
+创世纪	1772	chuang shi ji
+有效性	1760	you xiao xing
+左轮手枪	1754	zuo lun shou qiang
+军事政变	1751	jun shi zheng bian
+双层巴士	1751	shuang ceng ba shi
+争议性	1749	zheng yi xing
+生还者	1747	sheng huan zhe
+政治运动	1746	zheng zhi yun dong
+同音	1744	tong yin
+工业园区	1735	gong ye yuan qu
+换新	1733	huan xin
+军事力量	1731	jun shi li liang
+地下城	1731	di xia cheng
+分子量	1726	fen zi liang
+学好	1726	xue hao
+相似性	1720	xiang si xing
+数百万	1715	shu bai wan
+武装冲突	1714	wu zhuang chong tu
+定下	1713	ding xia
+他国	1712	ta guo
+查出	1709	cha chu
+争夺战	1704	zheng duo zhan
+工作坊	1698	gong zuo fang
+至高	1695	zhi gao
+几何学	1692	ji he xue
+实际情况	1691	shi ji qing kuang
+慈善机构	1689	ci shan ji gou
+不平衡	1683	bu ping heng
+演艺界	1683	yan yi jie
+健康状况	1681	jian kang zhuang kuang
+招来	1681	zhao lai
+社会经济	1680	she hui jing ji
+不明确	1679	bu ming que
+先进个人	1677	xian jin ge ren
+可比	1677	ke bi
+总线	1674	zong xian
+个展	1669	ge zhan
+玄武岩	1665	xuan wu yan
+打伤	1664	da shang
+司法机关	1661	si fa ji guan
+替代品	1652	ti dai pin
+本年度	1649	ben nian du
+正向	1648	zheng xiang
+联合声明	1639	lian he sheng ming
+半人马	1637	ban ren ma
+独行侠	1632	du xing xia
+家庭教师	1622	jia ting jiao shi
+起动	1618	qi dong
+外科医生	1615	wai ke yi sheng
+安息日	1611	an xi ri
+边长	1606	bian chang
+流浪者	1598	liu lang zhe
+地方性	1597	di fang xing
+少来	1586	shao lai
+黑发	1583	hei fa
+世界级	1572	shi jie ji
+自行车道	1572	zi xing che dao
+近代史	1570	jin dai shi
+中轴线	1567	zhong zhou xian
+动力系统	1567	dong li xi tong
+食人	1567	shi ren
+流亡政府	1565	liu wang zheng fu
+征服者	1562	zheng fu zhe
+哲学博士	1560	zhe xue bo shi
+慰安妇	1554	wei an fu
+卡带	1547	ka dai
+酒后	1547	jiu hou
+爬上	1546	pa shang
+发明者	1545	fa ming zhe
+摄政王	1544	she zheng wang
+教育界	1544	jiao yu jie
+考过	1538	kao guo
+布袋戏	1537	bu dai xi
+拉长	1536	la chang
+副热带	1533	fu re dai
+二重	1531	er chong
+九成	1528	jiu cheng
+经济体	1528	jing ji ti
+二极管	1526	er ji guan
+自治权	1525	zi zhi quan
+再起	1524	zai qi
+风暴潮	1522	feng bao chao
+下半身	1519	xia ban shen
+大开	1519	da kai
+大钱	1518	da qian
+去往	1514	qu wang
+帽子戏法	1514	mao zi xi fa
+化学工程	1507	hua xue gong cheng
+武警部队	1507	wu jing bu dui
+圈内	1504	quan nei
+天界	1501	tian jie
+无水	1499	wu shui
+碳原子	1499	tan yuan zi
+单板滑雪	1496	dan ban hua xue
+部长级	1493	bu zhang ji
+运行时	1490	yun xing shi
+阴离子	1490	yin li zi
+文学史	1484	wen xue shi
+知名人士	1481	zhi ming ren shi
+分离主义	1479	fen li zhu yi
+分钱	1476	fen qian
+驱逐出境	1466	qu zhu chu jing
+竞争者	1463	jing zheng zhe
+侵略者	1461	qin lve zhe
+发表会	1460	fa biao hui
+罗马字	1455	luo ma zi
+主权国家	1453	zhu quan guo jia
+快板	1453	kuai ban
+热带地区	1443	re dai di qu
+电容器	1442	dian rong qi
+组织者	1442	zu zhi zhe
+濒危物种	1438	bin wei wu zhong
+爆出	1437	bao chu
+性取向	1436	xing qu xiang
+发电量	1435	fa dian liang
+材料科学	1432	cai liao ke xue
+拍出	1424	pai chu
+公务人员	1422	gong wu ren yuan
+火山爆发	1421	huo shan bao fa
+血缘关系	1421	xue yuan guan xi
+宫女	1419	gong nv
+私立学校	1419	si li xue xiao
+调查员	1416	diao cha yuan
+本应	1415	ben ying
+老城区	1415	lao cheng qu
+上半身	1414	shang ban shen
+提供商	1413	ti gong shang
+顶上	1412	ding shang
+人族	1410	ren zu
+地瓜	1410	di gua
+国会大厦	1409	guo hui da sha
+大闹	1409	da nao
+教职工	1409	jiao zhi gong
+水利工程	1409	shui li gong cheng
+戏剧家	1407	xi ju jia
+经验丰富	1405	jing yan feng fu
+任职期间	1395	ren zhi qi jian
+宇宙学	1392	yu zhou xue
+纯爱	1388	chun ai
+青壮年	1388	qing zhuang nian
+长久以来	1387	chang jiu yi lai
+删去	1383	shan qu
+女武神	1382	nv wu shen
+火神	1380	huo shen
+国际音标	1379	guo ji yin biao
+军事训练	1378	jun shi xun lian
+天大	1376	tian da
+特殊教育	1376	te shu jiao yu
+职业教育	1375	zhi ye jiao yu
+高举	1375	gao ju
+我方	1367	wo fang
+上万	1366	shang wan
+宣誓就职	1361	xuan shi jiu zhi
+因数	1360	yin shu
+国务委员	1353	guo wu wei yuan
+灾难性	1351	zai nan xing
+个人赛	1349	ge ren sai
+国师	1344	guo shi
+懒人	1340	lan ren
+破坏性	1339	po huai xing
+创造者	1336	chuang zao zhe
+基础建设	1336	ji chu jian she
+圆柱形	1332	yuan zhu xing
+独立宣言	1324	du li xuan yan
+世界贸易	1322	shi jie mao yi
+试验场	1316	shi yan chang
+信道	1314	xin dao
+水力发电	1314	shui li fa dian
+声学	1312	sheng xue
+异性恋	1312	yi xing lian
+前轮	1310	qian lun
+训练营	1308	xun lian ying
+舞蹈家	1307	wu dao jia
+成佛	1306	cheng fo
+袭击者	1303	xi ji zhe
+道出	1297	dao chu
+名山	1296	ming shan
+七十年代	1294	qi shi nian dai
+山猫	1293	shan mao
+不道德	1288	bu dao de
+变奏	1282	bian zou
+入侵者	1281	ru qin zhe
+制作者	1281	zhi zuo zhe
+染上	1280	ran shang
+社科	1280	she ke
+外交大臣	1277	wai jiao da chen
+十位	1276	shi wei
+自然历史	1276	zi ran li shi
+工作时间	1272	gong zuo shi jian
+人文主义	1270	ren wen zhu yi
+大热	1263	da re
+生出	1259	sheng chu
+产能	1258	chan neng
+一姐	1256	yi jie
+盖上	1256	gai shang
+词尾	1256	ci wei
+跳出	1256	tiao chu
+买入	1253	mai ru
+改革派	1252	gai ge pai
+安可	1251	an ke
+读写	1249	du xie
+拳击手	1248	quan ji shou
+穿越时空	1248	chuan yue shi kong
+历史遗迹	1247	li shi yi ji
+数周	1244	shu zhou
+大锅	1240	da guo
+百家	1240	bai jia
+服兵役	1238	fu bing yi
+使用权	1236	shi yong quan
+管理人	1233	guan li ren
+电吉他	1228	dian ji ta
+获胜者	1228	huo sheng zhe
+三体	1224	san ti
+减去	1222	jian qu
+单手	1222	dan shou
+小河	1219	xiao he
+射中	1218	she zhong
+浪人	1217	lang ren
+正整数	1216	zheng zheng shu
+飞过	1215	fei guo
+建筑学	1214	jian zhu xue
+复活赛	1213	fu huo sai
+解放后	1213	jie fang hou
+应用数学	1210	ying yong shu xue
+男高音	1208	nan gao yin
+投票站	1207	tou piao zhan
+连接器	1206	lian jie qi
+十亿	1204	shi yi
+当量	1201	dang liang
+声线	1199	sheng xian
+轮替	1196	lun ti
+功能性	1194	gong neng xing
+恐怖电影	1191	kong bu dian ying
+贸易协定	1189	mao yi xie ding
+杀人犯	1188	sha ren fan
+十分之一	1187	shi fen zhi yi
+生产者	1185	sheng chan zhe
+两星期	1183	liang xing qi
+现代人	1179	xian dai ren
+准确性	1178	zhun que xing
+夫妻相	1177	fu qi xiang
+小二	1174	xiao er
+正对	1174	zheng dui
+转给	1174	zhuan gei
+发展中	1173	fa zhan zhong
+发生率	1172	fa sheng lv
+出品人	1171	chu pin ren
+乡村音乐	1169	xiang cun yin yue
+副驾驶	1168	fu jia shi
+方格	1167	fang ge
+适应性	1163	shi ying xing
+教务长	1152	jiao wu zhang
+吃法	1148	chi fa
+生命危险	1148	sheng ming wei xian
+总体规划	1147	zong ti gui hua
+感应器	1145	gan ying qi
+正常化	1144	zheng chang hua
+直通车	1143	zhi tong che
+大公司	1142	da gong si
+支持度	1140	zhi chi du
+养大	1139	yang da
+水滴	1139	shui di
+追回	1139	zhui hui
+远超	1136	yuan chao
+演奏者	1135	yan zou zhe
+民粹主义	1130	min cui zhu yi
+劳动模范	1125	lao dong mo fan
+有志	1122	you zhi
+全无	1121	quan wu
+送走	1119	song zou
+脱下	1115	tuo xia
+开放性	1113	kai fang xing
+浮游生物	1112	fu you sheng wu
+连环杀手	1111	lian huan sha shou
+无国界	1110	wu guo jie
+人工岛	1108	ren gong dao
+基本原则	1108	ji ben yuan ze
+旁观者	1108	pang guan zhe
+接住	1107	jie zhu
+请愿书	1106	qing yuan shu
+不悦	1104	bu yue
+日常工作	1102	ri chang gong zuo
+文化史	1099	wen hua shi
+无限制	1094	wu xian zhi
+真身	1094	zhen shen
+终身监禁	1093	zhong shen jian jin
+公益活动	1092	gong yi huo dong
+少数族裔	1092	shao shu zu yi
+不雅	1091	bu ya
+外交事务	1091	wai jiao shi wu
+创建者	1088	chuang jian zhe
+批量生产	1088	pi liang sheng chan
+结婚生子	1088	jie hun sheng zi
+一维	1087	yi wei
+复合材料	1086	fu he cai liao
+亚型	1085	ya xing
+天池	1081	tian chi
+技术学校	1080	ji shu xue xiao
+大吃	1079	da chi
+取走	1078	qu zou
+上流社会	1077	shang liu she hui
+新闻界	1076	xin wen jie
+思想史	1074	si xiang shi
+大量生产	1073	da liang sheng chan
+讲道	1071	jiang dao
+吃住	1070	chi zhu
+淡水湖	1069	dan shui hu
+医学博士	1066	yi xue bo shi
+航空局	1055	hang kong ju
+主办权	1053	zhu ban quan
+传动系统	1051	chuan dong xi tong
+先驱者	1049	xian qu zhe
+别有	1048	bie you
+小包	1048	xiao bao
+别无	1047	bie wu
+五边形	1046	wu bian xing
+公民权利	1046	gong min quan li
+异教徒	1045	yi jiao tu
+宗教仪式	1043	zong jiao yi shi
+岸上	1042	an shang
+丢下	1041	diu xia
+周期表	1041	zhou qi biao
+胜利者	1041	sheng li zhe
+好走	1039	hao zou
+阶级斗争	1038	jie ji dou zheng
+长条	1037	chang tiao
+普通法	1036	pu tong fa
+摄影家	1035	she ying jia
+自杀式	1035	zi sha shi
+地面部队	1034	di mian bu dui
+经济状况	1033	jing ji zhuang kuang
+脉冲星	1032	mai chong xing
+拉动	1030	la dong
+合作者	1029	he zuo zhe
+两下	1027	liang xia
+广受好评	1026	guang shou hao ping
+梦想家	1026	meng xiang jia
+可数	1025	ke shu
+中子星	1024	zhong zi xing
+经济问题	1024	jing ji wen ti
+精神分析	1023	jing shen fen xi
+倡导者	1021	chang dao zhe
+极右翼	1021	ji you yi
+弄到	1020	nong dao
+试作	1016	shi zuo
+子民	1014	zi min
+磷酸盐	1014	lin suan yan
+提供者	1013	ti gong zhe
+驱离	1013	qu li
+鼎盛时期	1013	ding sheng shi qi
+会议厅	1010	hui yi ting
+发力	1010	fa li
+电影剧本	1010	dian ying ju ben
+杀人案	1009	sha ren an
+博物学家	1007	bo wu xue jia
+报上	1007	bao shang
+回合制	1005	hui he zhi
+跨省	1005	kua sheng
+行动计划	1004	xing dong ji hua
+性侵犯	1002	xing qin fan
+自我意识	1002	zi wo yi shi
+革命烈士	1001	ge ming lie shi
+边境地区	1000	bian jing di qu
+甜蜜蜜	998	tian mi mi
+砂石	997	sha shi
+发表演讲	996	fa biao yan jiang
+加盖	993	jia gai
+请看	993	qing kan
+犯罪现场	992	fan zui xian chang
+变装	991	bian zhuang
+节肢动物	991	jie zhi dong wu
+读出	991	du chu
+港口城市	990	gang kou cheng shi
+地图集	989	di tu ji
+一哥	987	yi ge
+拉近	987	la jin
+调查人员	985	diao cha ren yuan
+光谱仪	983	guang pu yi
+不正当	982	bu zheng dang
+奇人	982	qi ren
+师太	982	shi tai
+次世代	976	ci shi dai
+老去	976	lao qu
+钢铁厂	976	gang tie chang
+一般性	972	yi ban xing
+石子	972	shi zi
+治疗师	970	zhi liao shi
+古生物	965	gu sheng wu
+经济改革	965	jing ji gai ge
+短距离	963	duan ju li
+解放运动	958	jie fang yun dong
+示威游行	956	shi wei you xing
+民族团结	954	min zu tuan jie
+政治改革	953	zheng zhi gai ge
+晶体结构	953	jing ti jie gou
+傀儡政权	951	kui lei zheng quan
+延长线	951	yan chang xian
+有违	950	you wei
+国庆日	947	guo qing ri
+大口径	946	da kou jing
+上班时间	945	shang ban shi jian
+素食主义	945	su shi zhu yi
+有失	944	you shi
+拳法	943	quan fa
+开创性	942	kai chuang xing
+下飞机	940	xia fei ji
+军事援助	940	jun shi yuan zhu
+消息来源	940	xiao xi lai yuan
+反对票	939	fan dui piao
+普惠	938	pu hui
+法学博士	938	fa xue bo shi
+紫外	938	zi wai
+入会	937	ru hui
+带过	935	dai guo
+看戏	933	kan xi
+行政权	929	xing zheng quan
+不均	928	bu jun
+史莱姆	927	shi lai mu
+油气	927	you qi
+牵涉到	927	qian she dao
+能级	924	neng ji
+国土安全	920	guo tu an quan
+讨论会	920	tao lun hui
+犯罪集团	919	fan zui ji tuan
+实质性	917	shi zhi xing
+联邦制	917	lian bang zhi
+革命性	916	ge ming xing
+人民代表	915	ren min dai biao
+新闻学	915	xin wen xue
+幕后花絮	911	mu hou hua xu
+性别歧视	911	xing bie qi shi
+云豹	909	yun bao
+迷你剧	906	mi ni ju
+上船	901	shang chuan
+歌姬	901	ge ji
+瑞典人	901	rui dian ren
+花火	901	hua huo
+电气工程	898	dian qi gong cheng
+叛国罪	897	pan guo zui
+无性	897	wu xing
+朝圣者	896	chao sheng zhe
+运输船	894	yun shu chuan
+类星体	892	lei xing ti
+助人	889	zhu ren
+东西方	888	dong xi fang
+拓扑学	887	tuo pu xue
+必要条件	885	bi yao tiao jian
+握有	883	wo you
+工艺美术	881	gong yi mei shu
+不相容	880	bu xiang rong
+巡逻队	879	xun luo dui
+神迹	879	shen ji
+分班	878	fen ban
+加农炮	878	jia nong pao
+人身安全	877	ren shen an quan
+略带	877	lve dai
+演播室	875	yan bo shi
+医学系	873	yi xue xi
+本期	872	ben qi
+点醒	871	dian xing
+飞出	871	fei chu
+多数党	868	duo shu dang
+雷鸟	867	lei niao
+极权主义	865	ji quan zhu yi
+小弟弟	864	xiao di di
+摄影记者	862	she ying ji zhe
+高喊	858	gao han
+不自然	857	bu zi ran
+原位	857	yuan wei
+高工	857	gao gong
+猜中	854	cai zhong
+走近	852	zou jin
+教练员	846	jiao lian yuan
+内层	845	nei ceng
+雷鸣	845	lei ming
+电子工业	843	dian zi gong ye
+异象	840	yi xiang
+国防工业	839	guo fang gong ye
+气象学家	839	qi xiang xue jia
+传动装置	838	chuan dong zhuang zhi
+讲到	837	jiang dao
+大骂	836	da ma
+政治思想	836	zheng zhi si xiang
+大功	834	da gong
+建言	833	jian yan
+计时赛	833	ji shi sai
+下届	832	xia jie
+不合法	832	bu he fa
+工业设计	831	gong ye she ji
+强弱	830	qiang ruo
+综合格斗	830	zong he ge dou
+传回	828	chuan hui
+接球	828	jie qiu
+有色	828	you se
+取用	826	qu yong
+核物理	826	he wu li
+细部	824	xi bu
+眼科医生	823	yan ke yi sheng
+反乌托邦	821	fan wu tuo bang
+好报	818	hao bao
+发回	817	fa hui
+同位	817	tong wei
+河童	811	he tong
+质点	811	zhi dian
+将至	810	jiang zhi
+酷儿	810	ku er
+站起	808	zhan qi
+海关总署	806	hai guan zong shu
+文学博士	805	wen xue bo shi
+电化学	805	dian hua xue
+阿公	802	a gong
+基站	801	ji zhan
+选战	799	xuan zhan
+战法	798	zhan fa
+五毛	795	wu mao
+不协调	792	bu xie tiao
+历史时期	792	li shi shi qi
+强队	792	qiang dui
+极端主义	792	ji duan zhu yi
+牺牲者	792	xi sheng zhe
+考进	792	kao jin
+高维	792	gao wei
+监察局	790	jian cha ju
+财政年度	790	cai zheng nian du
+抹去	789	mo qu
+掉下	789	diao xia
+放克	788	fang ke
+说中	788	shuo zhong
+趋近	788	qu jin
+赔偿金	787	pei chang jin
+探明	785	tan ming
+转用	783	zhuan yong
+鲜少	783	xian shao
+人艰不拆	782	ren jian bu chai
+有损	780	you sun
+总统制	778	zong tong zhi
+审计署	777	shen ji shu
+关系式	776	guan xi shi
+气象学	776	qi xiang xue
+国际主义	774	guo ji zhu yi
+标准模型	773	biao zhun mo xing
+秘密警察	773	mi mi jing cha
+二分之一	772	er fen zhi yi
+说明会	771	shuo ming hui
+民主政治	768	min zhu zheng zhi
+鸟人	768	diao ren
+优等生	766	you deng sheng
+储君	762	chu jun
+生物工程	762	sheng wu gong cheng
+救援队	761	jiu yuan dui
+现象学	761	xian xiang xue
+意外事故	756	yi wai shi gu
+政治化	756	zheng zhi hua
+故事线	756	gu shi xian
+货物运输	756	huo wu yun shu
+走错	754	zou cuo
+普通车	752	pu tong che
+生物碱	751	sheng wu jian
+亿万富翁	750	yi wan fu weng
+政治性	750	zheng zhi xing
+液态水	748	ye tai shui
+领到	746	ling dao
+首脑会议	745	shou nao hui yi
+高居	744	gao ju
+现代史	742	xian dai shi
+中央企业	741	zhong yang qi ye
+水手服	741	shui shou fu
+加赛	740	jia sai
+看淡	740	kan dan
+大变	739	da bian
+大客车	739	da ke che
+自然主义	739	zi ran zhu yi
+许下	739	xu xia
+鱼干	739	yu gan
+演出者	738	yan chu zhe
+吃人	735	chi ren
+低阶	734	di jie
+官能团	733	guan neng tuan
+中轴	731	zhong zhou
+旅游城市	731	lv you cheng shi
+沉积岩	731	chen ji yan
+谋杀罪	731	mou sha zui
+下期	729	xia qi
+宇宙射线	728	yu zhou she xian
+脱衣服	728	tuo yi fu
+保护者	727	bao hu zhe
+严重性	726	yan zhong xing
+追逐赛	724	zhui zhu sai
+哈希	723	ha xi
+国际媒体	723	guo ji mei ti
+机动车辆	723	ji dong che liang
+财年	723	cai nian
+体育界	722	ti yu jie
+力矩	722	li ju
+同义	722	tong yi
+慢速	722	man su
+海床	720	hai chuang
+生理学家	720	sheng li xue jia
+不畏	718	bu wei
+放走	718	fang zou
+稍早	718	shao zao
+不仅如此	717	bu jin ru ci
+强子	716	qiang zi
+书记官	714	shu ji guan
+磁浮	712	ci fu
+双方同意	711	shuang fang tong yi
+消去	710	xiao qu
+短剑	710	duan jian
+伸长	709	shen chang
+解说员	709	jie shuo yuan
+会员卡	708	hui yuan ka
+塔罗	708	ta luo
+奴隶制度	708	nu li zhi du
+满天	708	man tian
+传遍	706	chuan bian
+实证主义	706	shi zheng zhu yi
+形象大使	706	xing xiang da shi
+睡梦中	705	shui meng zhong
+补强	705	bu qiang
+形式化	703	xing shi hua
+微生物学	703	wei sheng wu xue
+本垒	703	ben lei
+国事访问	702	guo shi fang wen
+电磁学	702	dian ci xue
+哲学史	701	zhe xue shi
+审判庭	700	shen pan ting
+荣誉教授	700	rong yu jiao shou
+铃兰	700	ling lan
+化学键	698	hua xue jian
+多民族	697	duo min zu
+柔术	696	rou shu
+占优势	695	zhan you shi
+不人道	694	bu ren dao
+排入	694	pai ru
+杀敌	694	sha di
+解法	694	jie fa
+提起公诉	693	ti qi gong su
+洞察力	693	dong cha li
+头文字	692	tou wen zi
+严厉批评	691	yan li pi ping
+动线	691	dong xian
+测距仪	691	ce ju yi
+正月初一	690	zheng yue chu yi
+竖起	690	shu qi
+无我	689	wu wo
+同侪	687	tong chai
+涌出	686	yong chu
+弱势群体	685	ruo shi qun ti
+枢机主教	685	shu ji zhu jiao
+臣子	685	chen zi
+小棉袄	682	xiao mian ao
+贸易额	681	mao yi e
+宗主	680	zong zhu
+神性	680	shen xing
+腺体	680	xian ti
+序章	679	xu zhang
+公民社会	677	gong min she hui
+鸡年	677	ji nian
+开发银行	676	kai fa yin hang
+硕士生	676	shuo shi sheng
+火山岛	675	huo shan dao
+疏失	675	shu shi
+团体冠军	674	tuan ti guan jun
+本体论	674	ben ti lun
+齐聚	674	qi ju
+不灵	672	bu ling
+时刻准备	672	shi ke zhun bei
+胡椒喷雾	671	hu jiao pen wu
+重罪	670	zhong zui
+地摊	669	di tan
+突发事件	669	tu fa shi jian
+闹大	667	nao da
+巨大影响	666	ju da ying xiang
+非标准	666	fei biao zhun
+孙儿	665	sun er
+白毛	665	bai mao
+航天中心	664	hang tian zhong xin
+跨足	663	kua zu
+公平贸易	661	gong ping mao yi
+县域	661	xian yu
+唱作人	661	chang zuo ren
+家主	661	jia zhu
+山贼	661	shan zei
+社会性	661	she hui xing
+理想主义	660	li xiang zhu yi
+身陷	660	shen xian
+体育项目	658	ti yu xiang mu
+邦交国	658	bang jiao guo
+不义	657	bu yi
+萨满	657	sa man
+共和党人	656	gong he dang ren
+副省级	655	fu sheng ji
+打掉	655	da diao
+绝对多数	655	jue dui duo shu
+奏折	654	zou zhe
+活动人士	654	huo dong ren shi
+后盖	653	hou gai
+大病	651	da bing
+老二	649	lao er
+观鸟	649	guan niao
+一身汗	648	yi shen han
+转回	648	zhuan hui
+喉部	647	hou bu
+带电粒子	647	dai dian li zi
+天牛	646	tian niu
+蕴藏量	646	yun cang liang
+手拿	645	shou na
+肇事者	645	zhao shi zhe
+小女人	644	xiao nv ren
+无表情	644	wu biao qing
+鞭刑	643	bian xing
+谈起	642	tan qi
+运输业	641	yun shu ye
+大祭司	640	da ji si
+司法权	639	si fa quan
+温和派	638	wen he pai
+负值	638	fu zhi
+难以理解	637	nan yi li jie
+马丁尼	637	ma ding ni
+丙烷	636	bing wan
+农业机械	636	nong ye ji xie
+小鸡	636	xiao ji
+公路网	635	gong lu wang
+军机处	635	jun ji chu
+右上	635	you shang
+单侧	634	dan ce
+基本单位	634	ji ben dan wei
+载货	634	zai huo
+教头	633	jiao tou
+脱去	632	tuo qu
+反舰导弹	631	fan jian dao dan
+进宫	631	jin gong
+间谍活动	631	jian die huo dong
+三流	630	san liu
+白线	630	bai xian
+精算	630	jing suan
+翻过	630	fan guo
+大分子	629	da fen zi
+撞毁	629	zhuang hui
+正常工作	628	zheng chang gong zuo
+连续函数	628	lian xu han shu
+史观	627	shi guan
+赛车场	627	sai che chang
+吃奶	626	chi nai
+忌惮	626	ji dan
+母港	626	mu gang
+压缩比	625	ya suo bi
+存入	625	cun ru
+剑龙	624	jian long
+电鳗	624	dian man
+半点	623	ban dian
+带大	623	dai da
+点出	623	dian chu
+雷鬼	623	lei gui
+余数	622	yu shu
+花枝	622	hua zhi
+质心	622	zhi xin
+人称代词	621	ren cheng dai ci
+女性化	621	nv xing hua
+冷锋	620	leng feng
+矮行星	620	ai xing xing
+保留区	618	bao liu qu
+工商界	618	gong shang jie
+通用语	618	tong yong yu
+管弦乐队	616	guan xian yue dui
+双边贸易	615	shuang bian mao yi
+甚微	615	shen wei
+老妇	615	lao fu
+发生关系	614	fa sheng guan xi
+强迫劳动	614	qiang po lao dong
+胸甲	614	xiong jia
+信息学	613	xin xi xue
+国际级	613	guo ji ji
+尖塔	612	jian ta
+泊车	612	bo che
+核工业	611	he gong ye
+激进分子	611	ji jin fen zi
+双子星	610	shuang zi xing
+外皮	610	wai pi
+母后	610	mu hou
+生平事迹	610	sheng ping shi ji
+货仓	609	huo cang
+公共事业	607	gong gong shi ye
+车马	607	che ma
+刑事警察	605	xing shi jing cha
+轴向	605	zhou xiang
+问道	605	wen dao
+地沟油	604	di gou you
+心灵感应	604	xin ling gan ying
+浅黄色	604	qian huang se
+背对	604	bei dui
+原子序数	602	yuan zi xu shu
+大灯	602	da deng
+掠夺者	602	lve duo zhe
+储值卡	601	chu zhi ka
+半音	601	ban yin
+打水	601	da shui
+基本粒子	600	ji ben li zi
+省去	596	sheng qu
+临走	595	lin zou
+常青	595	chang qing
+曲轴	595	qu zhou
+表兄	595	biao xiong
+四声	593	si sheng
+地暖	593	di nuan
+结构主义	593	jie gou zhu yi
+黑脸	593	hei lian
+生物质	592	sheng wu zhi
+法定货币	591	fa ding huo bi
+海洋学	591	hai yang xue
+圆锥形	590	yuan zhui xing
+异种	589	yi zhong
+牛羊	589	niu yang
+独具	589	du ju
+理性主义	589	li xing zhu yi
+异议人士	588	yi yi ren shi
+苦行	588	ku xing
+外置	587	wai zhi
+广告商	587	guang gao shang
+经济体系	587	jing ji ti xi
+中量级	585	zhong liang ji
+奠基者	584	dian ji zhe
+正电子	584	zheng dian zi
+男星	584	nan xing
+加总	583	jia zong
+初生	581	chu sheng
+种子植物	581	zhong zi zhi wu
+左下	578	zuo xia
+数学分析	577	shu xue fen xi
+长诗	577	chang shi
+科学史	576	ke xue shi
+观察力	575	guan cha li
+均质	573	jun zhi
+升班马	571	sheng ban ma
+垃圾堆	569	la ji dui
+同轴	568	tong zhou
+狼蛛	567	lang zhu
+接点	565	jie dian
+记起	565	ji qi
+关系到	564	guan xi dao
+分析法	563	fen xi fa
+画法	563	hua fa
+军事工业	562	jun shi gong ye
+前半生	562	qian ban sheng
+开吃	561	kai chi
+比热	561	bi re
+不干涉	560	bu gan she
+用光	558	yong guang
+前一天	557	qian yi tian
+外送	556	wai song
+纺织工业	556	fang zhi gong ye
+主裁判	554	zhu cai pan
+均一	553	jun yi
+全心	552	quan xin
+告别式	551	gao bie shi
+寒冰	548	han bing
+句式	547	ju shi
+跳脱	547	tiao tuo
+亲善大使	546	qin shan da shi
+汽车炸弹	545	qi che zha dan
+种菜	543	zhong cai
+民间音乐	541	min jian yin yue
+司法官	539	si fa guan
+开走	539	kai zou
+涡旋	539	wo xuan
+勒死	538	lei si
+相争	538	xiang zheng
+驶出	538	shi chu
+身家	537	shen jia
+接发	535	jie fa
+通讯系统	534	tong xun xi tong
+分装	533	fen zhuang
+种树	531	zhong shu
+醉人	531	zui ren
+花海	529	hua hai
+打退	528	da tui
+锋面	528	feng mian
+国家主义	527	guo jia zhu yi
+应用物理	527	ying yong wu li
+文化水平	527	wen hua shui ping
+婴儿肥	526	ying er fei
+排布	526	pai bu
+排定	525	pai ding
+千亿	524	qian yi
+调查团	524	diao cha tuan
+逃亡者	524	tao wang zhe
+候车亭	523	hou che ting
+显露出	523	xian lu chu
+择日	521	ze ri
+平声	520	ping sheng
+内心世界	517	nei xin shi jie
+核爆	517	he bao
+鼓声	517	gu sheng
+酒红色	516	jiu hong se
+预防性	516	yu fang xing
+体育比赛	514	ti yu bi sai
+岩石圈	514	yan shi quan
+防御性	514	fang yu xing
+可调	513	ke tiao
+定出	512	ding chu
+人影	511	ren ying
+左上	511	zuo shang
+细看	511	xi kan
+龙年	510	long nian
+管路	509	guan lu
+入围者	508	ru wei zhe
+大婚	506	da hun
+无牌	506	wu pai
+推估	505	tui gu
+电学	505	dian xue
+手摇	504	shou yao
+水气	503	shui qi
+支柱产业	502	zhi zhu chan ye
+占优	501	zhan you
+跨领域	500	kua ling yu
+一级棒	498	yi ji bang
+活动能力	498	huo dong neng li
+预警系统	496	yu jing xi tong
+生僻字	120	sheng pi zi
+整句	103	zheng ju
+选词	80	xuan ci
+沙箱	61	sha xiang
+全拼	60	quan pin
+候选窗	20	hou xuan chuang
+退格键	20	tui ge jian
+根因	20	gen yin
+首屏	20	shou ping
+留存率	20	liu cun lv

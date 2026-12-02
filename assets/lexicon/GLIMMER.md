@@ -59,6 +59,8 @@ cargo run --release -p glimmer-dict-convert -- bigram --phrases assets/lexicon/p
 #     和 domain_words 一样走 lexicon --extra-words 与 bigram --phrases（上面两条命令已带上）。
 #     第二轮（2026-10-19）门槛放宽到 CEDICT ≥ 50 次、jieba 独有词 ≥ 150 次，另审 CEDICT 20–49 次的词与叠字；人工清单（每行一个词）用
 #     gaps --min-count 0 合成次数，不到 20 按 20；第一轮丢掉的词不收，审核与数字见 common-words.md「第二轮」。
+#     第三轮（2026-12-02）重审第二轮没收的 CEDICT 词（合成次数 ≥ 200 里最高的 2,800 条），收常识性的机构 / 学科 / 职务词与专名，
+#     含数词、合成次数超过 2000 的不收；见 common-words.md「第三轮」。
 curl -sSL https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz | gunzip | grep -v '^#' \
   | awk '{ s=$0; if (match(s, /\[[^]]*\]/)) { py=substr(s, RSTART+1, RLENGTH-2); if (py ~ /[A-Z]/) next; gsub(/u:/, "v", py); gsub(/[0-9]/, "", py); print $2 "\t" py } }' > data/generated/cedict-words.tsv
 curl -sSL https://raw.githubusercontent.com/fxsjy/jieba/master/jieba/dict.txt | cut -d' ' -f1 > data/generated/jieba-words.txt
