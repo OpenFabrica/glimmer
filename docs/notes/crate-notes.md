@@ -84,6 +84,15 @@ TSV 解析、查询与生成工具把 `lue` / `nue` 统一成 `lve` / `nve`。
     这条整词路径常被束宽 8 剪掉，所以 `Search::whole_word` 让 Viterbi 在终点剪枝前先记下它、不在前几条里就补在最后（`viterbi::whole_word` / `add_whole_word`），与别的路径一起进神经重排再比。
     整词的分取同一段文字里最高的走法：个人 n-gram 把 工作 + 台 抬得比整词 工作台 高时，前几条里只有 工作 + 台，按它比（同文字的那条也补回来）。
     3.5 是按 `gongzuotai` 定的：带神经重排时 工作太 领先 工作台 3 分多。数字与代价见 `constant-sweep.md`。
+    四个音节以上（`LONG_WORD_SYLLABLES`）的整词门槛换成 `WHOLE_LONG_WORD_MARGIN` 6（`Interpolation::whole_long_word_margin`，`--tune whole-long=`）：
+    `beigongsheying` 带神经重排时 北宫摄影 领先 杯弓蛇影 超过 3.5 分，四音节正好对上一个词时同音拆法几乎都是生造的。
+  - **整句让补全词**（`query/sentence_candidate.rs` 的 `completion_leads`）：词级第一是盖住整段输入的补全词（`MIN_COMPLETION_CHARS` 4 个字以上，
+    按敲的原样对上、字母比敲的多）时整句排到它后面。整句没读到末尾音节（`yixinyiy` 只读出 一心一）直接让；敲的音节都读进了整句（`yixinyi`、`quchangbudu`）
+    再比分，补全词的 `transition_log_prob` 减每词代价要高过整句减 `COMPLETION_MARGIN`（−2，即领先 2 分；`Interpolation::completion_margin`，`--tune completion=`，负无穷为不让）。
+    三个字的补全不让（`xiayiz` 下一站 / 下一章 同码的太多）。门槛怎么定的见 `constant-sweep.md`「整句让补全词与长整词」。
+  - **原样读法兜底**（同文件的 `as_typed_sentence`）：最优路径不是按敲的原样读的（敲错变体、模糊音、把末尾音节补长 `pin` → `ping`），
+    词级又没有按原样对上整段的词时，把「每个音节都是敲的那个、至少两个词」的整句插在第二位；前几条路径里没有就不带敲错边再转一次。
+    `quanpin` 带个人数据时最优路径是 全屏（用户词频抬的），不留这条的话候选里完全没有 全拼。
   - **多音字读音份额**（`sentence::ReadingShare`）：语言模型只看字不看音，而词库按读音分了词频，所以一个词按某个读音命中时减掉 `ln(该读音词频 / 该词全部读音词频之和)`
     （没(mo) 约 −4.85，单读音词 0），系数 `READING_WEIGHT` 1、封顶 `READING_CAP` 6（`--tune reading=` / `reading-cap=`）。
     表在 `Engine::rebuild_reading_share` 里扫全部词库建一次（主词库 + 附加词库 + 用户词，871 个多读音词，约 13 ms），装词库 / 换学习器时重建，不跟着上屏走。
@@ -544,7 +553,7 @@ uv 脚本，语料预处理。中文那几份见上面 `glimmer-lm`；英文词�
 
 - `lexicon`：从 `assets/lexicon/`（自建词库源：规范字 + 常用词 + THUOCL 领域词）加 Unihan 读音（`data/unihan/Unihan_Readings.txt`）、LLM 多音字标注（`gloss-gen pinyin`，
   结果 `data/generated/pinyin-llm.jsonl`，不进 git，**随数据包的 `glimmer-llm-intermediates.tar.gz` 发**，丢了就得从已发布的词库里反推，见 `internet-slang.md`）、
-  语料词频（`lm-unigram.tsv`）建基础词库 `dict.tsv`（11.8 万条，含补充常用词）。标注可给一个词多个读音与占比（一行 `yi hang` 0.7 / `yi xing` 0.3，占比 < 5% 的次要读音丢掉），每个读音一条、词频按占比分，引擎的多音字读音份额就从这里来；旧版只有 `pinyin` 一项的文件照读，并把 THUOCL 领域词按语料次数 < 50 拆成
+  语料词频（`lm-unigram.tsv`）建基础词库 `dict.tsv`（12.0 万条，含补充常用词）。标注可给一个词多个读音与占比（一行 `yi hang` 0.7 / `yi xing` 0.3，占比 < 5% 的次要读音丢掉），每个读音一条、词频按占比分，引擎的多音字读音份额就从这里来；旧版只有 `pinyin` 一项的文件照读，并把 THUOCL 领域词按语料次数 < 50 拆成
   `dicts/<领域>.tsv` + `.qj`（11 本、13 万条，`--domain-keep-min`），流程见 `assets/lexicon/GLIMMER.md`；`--extra-words` 并入人工挑的领域词 `assets/lexicon/domain_words.tsv`、
   补充常用词 `common_words.tsv`、网络用语 `04_internet_slang/slang_words.tsv` 与中英混杂词 `mixed_words.tsv`。
   音节判定在 `syllable.rs`（`lexicon` 与 `supplement` 共用）：汉字只认合法拼音音节，**拉丁字母 / 数字自成一节**（`C盘` → `c pan`、`P0` → `p 0`），

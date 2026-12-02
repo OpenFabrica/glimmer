@@ -98,6 +98,25 @@ pub const WORD_PENALTY: f64 = 1.0;
 /// 而整段打的就是一个词时，用户多半要的就是这个词，整句只在明显更像时才该压过它。
 pub const WHOLE_WORD_MARGIN: f64 = 3.5;
 
+/// 几个音节起算长词：整句让整词时换用 [`WHOLE_LONG_WORD_MARGIN`]。
+pub const LONG_WORD_SYLLABLES: usize = 4;
+
+/// 整句让长整词的门槛（nat，[`Interpolation::whole_long_word_margin`]，`--tune whole-long=`）：整段按敲的原样正好是
+/// [`LONG_WORD_SYLLABLES`] 个音节以上的一个词时用它代替 [`WHOLE_WORD_MARGIN`]。四个音节正好对上一个词库词（多半是成语）时，
+/// 同音的拆法几乎都是生造的（`beigongsheying` 的 北宫 + 摄影 带神经重排时领先 杯弓蛇影 超过 3.5 分），门槛要更宽。
+/// 2026-12-02 扫过 6 / 8 / 10：回放（不带神经重排）三个值都与 3.5 逐条相同，成语样本全拼首选 81.7% → 86.7% 也相同，取最小的 6。
+pub const WHOLE_LONG_WORD_MARGIN: f64 = 6.0;
+
+/// 补全词至少几个字才让整句让位（见 [`COMPLETION_MARGIN`]）：三个字的补全同码的太多（`xiayiz` 下一站 / 下一章 / 下一周），不让。
+pub const MIN_COMPLETION_CHARS: usize = 4;
+
+/// 整句让补全词的门槛（nat，[`Interpolation::completion_margin`]，`--tune completion=`）：敲的音节都读进了整句、
+/// 词级第一是盖住整段输入的补全词（[`MIN_COMPLETION_CHARS`] 个字以上）时，补全词的分高过整句加这个数的相反数才排第一
+/// （−2 即补全词要领先整句 2 分）。负无穷为不让。整句没读到末尾音节时不看这个门槛，直接让。
+/// 2026-12-02 扫过 −6 到 4：0 以上开始丢合法的短整句（`beijingyin` 背景音 让给 背景音乐、`keweihu` 可维护 让给 可维护性），
+/// −2 时回放整句一条不丢、词多中 3 条，成语样本「少打最后一个音节」首选 0% → 87.6%。
+pub const COMPLETION_MARGIN: f64 = -2.0;
+
 /// 个人 n-gram 最多存多少条转移（二元对 + 三元条），超过就整体减半（忘掉久远的偏好）。一年的个人输入远到不了这个量。
 pub const MAX_USER_TRANSITIONS: usize = 200_000;
 

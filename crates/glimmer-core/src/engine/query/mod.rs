@@ -22,6 +22,7 @@ mod english_tail;
 mod mixed;
 mod result;
 mod segmentation;
+mod sentence_candidate;
 mod snapshot;
 mod wubi;
 
@@ -534,141 +535,6 @@ impl Engine {
         }
     }
 
-    /// 整句候选。没有英文尾段时是整段拼音的转换（[`Self::plain_sentence`]），排在开头的英文候选之后；
-    /// 整段按敲的原样正好是一个词、整句领先它不多时再往后一位，排在那个词后面。
-    /// 有英文尾段且英文读法胜出（`head_wins`）时，头段的转换加上那个词排第一（`woxiangxuehaorust` → 我想学好rust），
-    /// 整段也能读成拼音的再把拼音读法的整句放在第二；英文读法输了就不出（`diaoyong` 不出 掉Yong），
-    /// 免得把真正要的候选往后挤。
-    /// `typos` 为假时词图里不加敲错边（整段一处编辑的纠错已经生效，不在纠正后的拼音上再猜第二处）。
-    pub(super) fn insert_sentence(
-        &self,
-        items: &mut Vec<Candidate>,
-        segmentations: &[Segmentation],
-        typos: bool,
-        english_tail: Option<&EnglishTail>,
-        head_wins: bool,
-    ) {
-        let Some(best) = segmentations.first() else {
-            return;
-        };
-        let keys = self.composition.scope();
-        let first_segmentation = |text: &str| {
-            let mut segmentations = parser::segment(text).ok()?;
-            self.prefer_convertible(&mut segmentations, typos);
-            segmentations.into_iter().next()
-        };
-        match english_tail {
-            Some(tail) if head_wins => {
-                if let Some(mixed) = self.mixed_sentence(best, tail, typos) {
-                    items.insert(0, mixed);
-                }
-                if tail.competes
-                    && let Some(full) = first_segmentation(keys)
-                    && let Some((plain, _)) = self.plain_sentence(items, &full, typos)
-                {
-                    let position = items.len().min(1);
-                    items.insert(position, plain);
-                }
-            }
-            _ => {
-                if let Some((plain, yields)) = self.plain_sentence(items, best, typos) {
-                    // 整词让位时整句排在第一个词后面
-                    let position = (leading_english(items) + usize::from(yields)).min(items.len());
-                    items.insert(position, plain);
-                }
-            }
-        }
-    }
-
-    /// 整段拼音的整句候选：最优切分至少两个音节、且最优路径不止一个词时才有（通常排第一，空格上屏的就是它）。
-    /// 整段本身就是词库里的词时不重复；有音节没转成字的不算句子。
-    /// 词级已有同文本同读音时不重复插入；上文神经分就绪可提升完整词。同文本不同读音的从 `items` 去掉。
-    ///
-    /// 返回的布尔是「整词让位」：整段按敲的原样正好是一个词，而整句领先它不到 [`Interpolation::whole_word_margin`](crate::sentence::Interpolation::whole_word_margin)，
-    /// 整句该排在第一个词后面（`shangyiye` 上一页 在前、上衣也 在后）。
-    pub(super) fn plain_sentence(
-        &self,
-        items: &mut Vec<Candidate>,
-        best: &Segmentation,
-        typos: bool,
-    ) -> Option<(Candidate, bool)> {
-        if best.syllables.len() < 2 {
-            // 单音节没有整句路径：接了模型时按上文重排同音字
-            if best.syllables.first().is_some_and(|s| s.complete) {
-                self.promote_contextual_single(items);
-            }
-            return None;
-        }
-        let mut paths = self.convert_sentence_paths(&best.patterns(), typos, false, true);
-        if paths.is_empty() {
-            return None;
-        }
-        let mut conversion = paths.remove(0);
-        // 不按原样读的路径（敲错边 / 模糊音）不许压过「敲的拼音本身就是一个词」：`jineng` 按 `jin eng` 切时
-        // 词图里没有 技能，敲错边读出 近藤；`ceshi` 读出 的是。词级候选里有音节正好拼成整段输入的词时退回原样的路径
-        if conversion.altered() {
-            let letters = best.joined("");
-            let spelled_exactly = items
-                .iter()
-                .any(|c| c.kind == CandidateKind::Chinese && c.syllables.concat() == letters);
-            if spelled_exactly {
-                paths = self.convert_sentence_paths(&best.patterns(), false, false, true);
-                if paths.is_empty() {
-                    return None;
-                }
-                conversion = paths.remove(0);
-            }
-        }
-        if conversion.has_placeholder() {
-            return None;
-        }
-        self.promote_contextual_word(items, &conversion);
-        // 整段本来就是一个词时不出整句；但路径靠敲错变体把整段读成的一个词（`meiganxi` → 没关系）是噪声信道的判断，
-        // 词级查询按原样查不到它，作为普通词候选插到最前。只读了一部分（末尾没打完的音节没算进去）的不插
-        let kind = if conversion.word_count() >= 2 {
-            CandidateKind::Sentence
-        } else if conversion.altered() && conversion.syllables.len() == best.syllables.len() {
-            CandidateKind::Chinese
-        } else {
-            return None;
-        };
-        // 词级候选里已经有同样的文本：读音也相同就是同一个候选，不重复插、词留在词级排序给它的位置
-        //（有上文且神经分就绪时，上面已采用完整词重排）；读音不同的是按别的读音对上的词
-        //（云端学来的错读音用户词 `我的 wo di` 靠敲错变体对上 `wode`），那条不是这个候选，去掉它，整句以正确读音顶上
-        if let Some(index) = items.iter().position(|c| c.text == conversion.text) {
-            if items[index].syllables == conversion.syllables {
-                return None;
-            }
-            items.remove(index);
-        }
-        // 整词让位只看按敲的原样读出的整词：靠模糊音 / 敲错变体才对上的词本来就排在原样命中后面。
-        // 整词的分取同一段文字里最高的走法：个人 n-gram 把 工作 + 台 抬得比整词 工作台 高时，按 工作 + 台 的分比。
-        // 末尾没打完的音节没读进去时不让（`xiayiz` 只读了 xia yi）：整段不是一个词，词级第一是按整段排的另一个词
-        let margin = self.interpolation.whole_word_margin;
-        let yields = kind == CandidateKind::Sentence
-            && conversion.syllables.len() == best.syllables.len()
-            && paths.iter().any(|whole| {
-                whole.word_count() == 1
-                    && !whole.altered()
-                    && !whole.has_placeholder()
-                    && whole.syllables.len() == conversion.syllables.len()
-                    && paths
-                        .iter()
-                        .filter(|p| p.text == whole.text && !p.altered())
-                        .any(|p| p.score > conversion.score - margin)
-            });
-        Some((
-            Candidate {
-                text: conversion.text,
-                kind,
-                syllables: conversion.syllables,
-                reading: None,
-                translation: None,
-            },
-            yields,
-        ))
-    }
-
     /// 主词库与用户词一起查（每个位置多种写法）。用户词是用户自己选过的（云联想接受的词等），排序上靠 weight 自然靠前。
     pub(super) fn lookup_all(
         &self,
@@ -692,12 +558,4 @@ impl Engine {
         }
         hits
     }
-}
-
-/// 排在开头的英文候选有几条（整段是英文词、不像拼音带出的英文补全）：整句插在它们后面。
-fn leading_english(items: &[Candidate]) -> usize {
-    items
-        .iter()
-        .take_while(|c| c.kind == CandidateKind::English)
-        .count()
 }

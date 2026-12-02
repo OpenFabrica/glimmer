@@ -1,7 +1,7 @@
 use super::{
-    BIGRAM_DISCOUNT, CONFIDENCE_K, INITIAL_CONTEXT_WEIGHT, MAX_CONFIDENCE, READING_CAP,
-    READING_WEIGHT, SPAN_CANDIDATES, START_WEIGHT, TRIGRAM_DISCOUNT, USER_LAMBDA,
-    WHOLE_WORD_MARGIN, WORD_PENALTY,
+    BIGRAM_DISCOUNT, COMPLETION_MARGIN, CONFIDENCE_K, INITIAL_CONTEXT_WEIGHT, MAX_CONFIDENCE,
+    READING_CAP, READING_WEIGHT, SPAN_CANDIDATES, START_WEIGHT, TRIGRAM_DISCOUNT, USER_LAMBDA,
+    WHOLE_LONG_WORD_MARGIN, WHOLE_WORD_MARGIN, WORD_PENALTY,
 };
 use crate::ranking::{CHOICE_BONUS, CHOICE_CAP};
 
@@ -39,6 +39,12 @@ pub struct Interpolation {
     /// 整句领先整词不到这么多分时整词排第一（[`WHOLE_WORD_MARGIN`]），0 为不让。
     pub whole_word_margin: f64,
 
+    /// 四个音节以上的整词用的让位门槛（[`WHOLE_LONG_WORD_MARGIN`]）。
+    pub whole_long_word_margin: f64,
+
+    /// 整句让补全词的门槛（[`COMPLETION_MARGIN`]），负无穷为不让。
+    pub completion_margin: f64,
+
     /// 词图每个格子最多留几个词（[`SPAN_CANDIDATES`]）。放宽它是打分模型可信度的验收尺子，所以挂在这里能调。
     pub span_candidates: usize,
 
@@ -71,6 +77,8 @@ impl Interpolation {
         start_weight: START_WEIGHT,
         word_penalty: WORD_PENALTY,
         whole_word_margin: WHOLE_WORD_MARGIN,
+        whole_long_word_margin: WHOLE_LONG_WORD_MARGIN,
+        completion_margin: COMPLETION_MARGIN,
         span_candidates: SPAN_CANDIDATES,
         reading_weight: READING_WEIGHT,
         reading_cap: READING_CAP,

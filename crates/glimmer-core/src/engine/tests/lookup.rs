@@ -265,9 +265,8 @@ fn a_whole_word_leads_unless_the_sentence_is_clearly_better() {
         pair("工作太", CandidateKind::Sentence)
     );
     // 末尾音节没打完（`gongzuotaiz` 的 z）：整句与整词都只读了前三个音节，整段不是一个词，整句照旧第一
-    let mut engine = Engine::new(
-        Dictionary::parse(&format!("{close}工作台子\tgong zuo tai zi\t1000\n")).unwrap(),
-    );
+    //（词库里有盖住整段的四字补全词时另当别论，见 `sentence_placement.rs`）
+    let mut engine = Engine::new(Dictionary::parse(close).unwrap());
     engine.set_input("gongzuotaiz");
     let first = engine.query().unwrap().candidates.items[0].clone();
     assert_eq!(

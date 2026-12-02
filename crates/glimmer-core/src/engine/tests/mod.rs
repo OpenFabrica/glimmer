@@ -14,6 +14,7 @@ mod lookup;
 mod next_word;
 mod privacy;
 mod segmentation;
+mod sentence_placement;
 mod shuangpin;
 mod translation;
 mod wubi;
