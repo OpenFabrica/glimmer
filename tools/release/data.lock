@@ -1,4 +1,4 @@
 # 产品数据版本，data-bundle.sh 写、data-fetch.sh 读；不要手改
-tag = data-v9
-glimmer-data.tar.gz = a676da779cddf719402fa9f90f29436baf8957164731a1c4ce64e449cce391f8
+tag = data-v10
+glimmer-data.tar.gz = 5a99123a629289e3a2728eff9ed33936dd44585661c17a2bd863a6e27d8d4e25
 model.qjm = eed5bd0bda0c7bd8b43d1acb2dc4678d4bbe295bd47b2b0d4eeace0af9daff4d
