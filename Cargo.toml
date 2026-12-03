@@ -105,3 +105,7 @@ windows-registry = "0.6.1"
 # 上游收了就删掉这段回 crates.io。见 docs/design/rendering.md
 [patch.crates-io]
 cosmic-text = { git = "https://github.com/qingjian-team/cosmic-text", rev = "9cf0d65a5e4db381e34907103326673386096be3" }
+
+[profile.dev]
+# 保留回溯的文件名和行号，减少本地构建产物的体积。
+debug = "line-tables-only"
