@@ -59,8 +59,7 @@ impl GlimmerInputController {
             host::cancel_voice();
             return None;
         }
-        let key = event.keyCode();
-        let kind = event.r#type();
+        let (kind, key) = speech_key_event(event)?;
         if kind == NSEventType::FlagsChanged && key == 61 {
             tracing::info!(
                 flags = event.modifierFlags().0,
@@ -155,6 +154,57 @@ impl GlimmerInputController {
             Some(SpeechAction::Toggle) => Some(self.start_voice(client, false)),
             Some(_) => Some(true),
             None => None,
+        }
+    }
+}
+
+/// 读取语音手势需要的键盘事件；非键盘事件交回普通事件分派。
+fn speech_key_event(event: &NSEvent) -> Option<(NSEventType, u16)> {
+    let kind = event.r#type();
+    if !matches!(
+        kind,
+        NSEventType::KeyDown | NSEventType::KeyUp | NSEventType::FlagsChanged
+    ) {
+        // 鼠标事件没有键码；读取会抛出 ObjC 异常，Rust 的 catch_unwind 无法恢复。
+        return None;
+    }
+    Some((kind, event.keyCode()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::speech_key_event;
+    use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType};
+    use objc2_foundation::{NSPoint, NSString};
+
+    #[test]
+    fn mouse_events_bypass_speech_without_reading_key_code() {
+        for kind in [
+            NSEventType::LeftMouseDown,
+            NSEventType::RightMouseDown,
+            NSEventType::OtherMouseDown,
+        ] {
+            let event = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+                kind, NSPoint::new(0.0, 0.0), NSEventModifierFlags::empty(), 0.0,
+                0, None, 0, 1, 1.0,
+            ).expect("创建鼠标事件");
+            assert_eq!(speech_key_event(&event), None);
+        }
+    }
+
+    #[test]
+    fn keyboard_events_keep_their_type_and_key_code() {
+        for (kind, key) in [
+            (NSEventType::KeyDown, 15),
+            (NSEventType::KeyUp, 15),
+            (NSEventType::FlagsChanged, 61),
+        ] {
+            let text = NSString::from_str("");
+            let event = NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
+                kind, NSPoint::new(0.0, 0.0), NSEventModifierFlags::Option, 0.0,
+                0, None, &text, &text, false, key,
+            ).expect("创建键盘事件");
+            assert_eq!(speech_key_event(&event), Some((kind, key)));
         }
     }
 }
