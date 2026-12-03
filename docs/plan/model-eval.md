@@ -35,6 +35,7 @@
 | 个人微调（LoRA） | 按天留出的首选命中 | `commit` 文本流 + `passthrough` + `break` | 同上，待按天切 |
 | 敲错纠正 | 对 `retype` 的召回、对正常输入的误纠率 | `retype`、`commit.corrected` | 待攒（事件新加） |
 | 本地联想替代云端 | 预测的下一词 = 用户接着打的词；云端被接受的比例 | `prediction` + 紧接的 `commit.source` | 待攒 |
+| 中文上屏后无拼音续写（暂不立项） | 前三条命中率 ≥ 20%，打扰率 ≤ 70% | `commit`、`passthrough`、`break`、`retract` | 2026-09-19 留出评测，云端在 300 个预测点中前三条命中 15.7%、打扰 84.3%，三种方案均未过门槛。见[续写评测](../notes/continuation-eval.md) |
 | 中英混输判定 | 判成英文 vs 用户原样上屏 | `commit.source == raw` 且键像英文词 | 可从现有日志算 |
 | 候选质量的隐式信号 | 翻页数、组句耗时与命中率的相关性 | `commit.pages` `commit.ms` | 待攒 |
 | 按应用风格 | 分应用的首选命中 | `commit.app` | 待攒 |

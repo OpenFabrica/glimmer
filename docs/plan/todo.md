@@ -143,8 +143,6 @@
 - [ ] 云联想收尾（Phase 6）：按应用禁用、限流与用量统计已做（2026-11-10，见 roadmap；Windows / Linux 的按应用禁用与 Windows「本月请求」待真机验）；
   还差密钥进钥匙串（发版包签名已定，开发装机仍是 ad-hoc、每次重装都弹授权：只在 Developer ID 签名的包里用钥匙串，签名包上真机验）
 - [ ] 个人模型（Phase 7）：小 Transformer 实验（有评测门槛），见 roadmap
-- [ ] 没合的分支 `claude/glimmer-eval-continue-430d45`（2026-09-19，`glimmer-cli --eval-continue` 续写评测，结论「上屏后无拼音续写不做」）：代码与 `docs/notes/continuation-eval.md` 只在分支上，main 里连结论都没有；
-  它的 worktree `.claude/worktrees/sweet-merkle-d583a6` 在仓库从 `tools/glimmer` 搬到 `openfabrica/glimmer` 后已断开。要么合，要么只把结论并进文档再删分支
 
 - [ ] ★ **主题与自绘渲染器 spike**（2026-09-13 定向，分支 `renderer-spike`，见 [design/rendering.md](../design/rendering.md)）：
   tiny-skia + cosmic-text 画一行「微明 hello 🙂 日本語」+ 圆角阴影，Windows / macOS 与原生并排截图，验四条：彩色 emoji（sbix / COLRv0）、

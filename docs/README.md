@@ -38,6 +38,7 @@ README.md 只介绍项目，所有技术内容放在这里，分四类：前三�
 | [notes/internet-slang.md](notes/internet-slang.md) | 网络用语与聊天短语（2026-09-22）：候选表 752 条怎么并进词库、全量重跑 lexicon + bigram 两遍、含字母的词与 嗯 进不了词库的两个根因、冷查与整句回放的前后数字 |
 | [notes/multi-reading.md](notes/multi-reading.md) | 一词多读音（2026-09-22）：一行 打不出的两个根因（反推标注每词一个读音、底值词频永远切不出来）、多读音标注与合成计数、主读音为什么沿用旧版、前后数字 |
 | [notes/long-sentence.md](notes/long-sentence.md) | 长句准确率（2026-09-19）：按句长分桶的诊断、敲错边误伤与原样成词保护、整句接上文的权重怎么定、每词代价、从用户文本学个人 n-gram 的留出评测、试过不行的（束宽 / 每格候选 / 切分放开）与下一步 |
+| [notes/continuation-eval.md](notes/continuation-eval.md) | 中文上屏后无拼音续写（2026-09-19）：三种方案的回放结果、立项门槛与评测局限 |
 | [notes/constant-sweep.md](notes/constant-sweep.md) | 常数扫描记录：排序常数（2026-09-12，插值与敲错代价扫网格，全在平台区）、同输入串选择加分、个人二元绝对折扣、整句让整词与 emoji 让位、英文候选与下一词预测的常数（`--tune en-…`、`sweep.sh` 英文模式）；各节带复现步骤 |
 | [notes/windows-win10.md](notes/windows-win10.md) | Windows 10 与设置程序（2026-09-13）：Reactor 早期绑定 Windows 11 才有的 AppModel API 导致加载期失败，改自包含部署 + 延迟加载 |
 | [notes/chromium-imk.md](notes/chromium-imk.md) | Chromium 系浏览器（2026-09-15）：flagsChanged 送两遍让 Shift 单击失效、换焦点先 activate 后 deactivate 让旧会话拆掉全局状态 |
