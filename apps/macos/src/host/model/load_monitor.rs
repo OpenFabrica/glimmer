@@ -56,7 +56,12 @@ define_class!(
     impl ModelLoadTicker {
         #[unsafe(method(attach:))]
         fn attach(&self, _timer: Option<&AnyObject>) {
-            crate::host::with(|h| h.attach_loaded_model());
+            let done = crate::imk::catch_panic("attach", || {
+                crate::host::with(|h| h.attach_loaded_model());
+            });
+            if done.is_none() {
+                crate::imk::recover_from_panic(None);
+            }
         }
     }
 

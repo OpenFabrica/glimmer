@@ -58,7 +58,10 @@ define_class!(
         ) -> Option<Retained<Self>> {
             tracing::info!("新建输入会话");
             let this = this.set_ivars(RefCell::new(ControllerState::default()));
-            unsafe { msg_send![super(this), initWithServer: server, delegate: delegate, client: client] }
+            catch_panic("initWithServer", || unsafe {
+                msg_send![super(this), initWithServer: server, delegate: delegate, client: client]
+            })
+            .flatten()
         }
 
         /// 所有按键事件都到这里（IMK 第一层协议）。IMK 按控制器实现了哪一层决定路线，实现了这个方法就不会再分发成
@@ -140,20 +143,25 @@ define_class!(
         /// 系统输入源菜单（菜单栏旗帜图标）每次展开前来取输入法自己的条目。
         #[unsafe(method_id(menu))]
         fn menu(&self) -> Option<Retained<NSMenu>> {
-            let menu = host::with(|h| h.menu.ns_menu());
-            tracing::debug!(
-                items = menu.as_ref().map_or(0, |m| m.numberOfItems()),
-                "输入源菜单来取条目"
-            );
-            menu
+            catch_panic("menu", || {
+                let menu = host::with(|h| h.menu.ns_menu());
+                tracing::debug!(
+                    items = menu.as_ref().map_or(0, |m| m.numberOfItems()),
+                    "输入源菜单来取条目"
+                );
+                menu
+            })
+            .flatten()
         }
 
         /// 输入源菜单里点了条目：IMK 转发到控制器，sender 是带 IMKCommandMenuItem 的字典。
         #[unsafe(method(menuAction:))]
         fn menu_action(&self, sender: Option<&AnyObject>) {
-            if let Some(action) = menubar::action_from_sender(sender) {
-                host::with(|h| h.perform(action));
-            }
+            catch_panic("menuAction", || {
+                if let Some(action) = menubar::action_from_sender(sender) {
+                    host::with(|h| h.perform(action));
+                }
+            });
         }
 
         /// 只有当前激活的会话停用才拆全局状态。同一应用里换焦点（浏览器换文本框）时 IMK 先 activate 新会话、

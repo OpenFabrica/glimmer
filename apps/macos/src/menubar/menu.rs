@@ -11,6 +11,9 @@ use super::target::MenuTarget;
 /// 「英文辅助」菜单项的标题（不含快捷键提示）。
 const ENGLISH_ASSIST_TITLE: &str = "英文补全、纠错、预测";
 
+/// 上一次崩溃退出后菜单顶上那一行：系统可能已在当时开着的应用里停用了输入法，重启那个应用才恢复。
+const CRASH_NOTICE_TITLE: &str = "上次异常退出：个别应用里无法输入时请重启该应用";
+
 /// 菜单本体与需要按状态刷新的那几项。
 pub struct InputMenu {
     /// 菜单。挂到状态项和 IMK `menu` 回调的是同一个对象。
@@ -42,11 +45,20 @@ pub struct InputMenu {
 }
 
 impl InputMenu {
-    pub fn new(mtm: MainThreadMarker, version: &str) -> Self {
+    /// `crashed_last_run`：上一次是崩溃退出的，顶上加一行灰色提示。菜单项不能运行中增删（见 [`action_item`]），
+    /// 所以只在建菜单时决定，这一行留到进程下次正常重启为止。
+    pub fn new(mtm: MainThreadMarker, version: &str, crashed_last_run: bool) -> Self {
         let target = MenuTarget::new(mtm);
         let menu = NSMenu::new(mtm);
         // 不让 AppKit 按响应链判断可用性：它找不到 target 就会把整份菜单灰掉
         menu.setAutoenablesItems(false);
+
+        if crashed_last_run {
+            let notice = action_item(mtm, CRASH_NOTICE_TITLE, None, &target);
+            notice.setEnabled(false);
+            menu.addItem(&notice);
+            menu.addItem(&NSMenuItem::separatorItem(mtm));
+        }
 
         let scheme = action_item(mtm, "输入方案：拼音", None, &target);
         scheme.setEnabled(false);

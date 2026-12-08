@@ -134,6 +134,12 @@ glimmer-core
   `commitComposition`、`activateServer` / `deactivateServer`、定时器这些边界都用 `catch_unwind` 拦住（`imk::catch_panic`），
   拦下后把缓冲区里的字母原样交给应用、清引擎状态、收窗口（`imk::recover_from_panic`），按键交还给应用；
   `main.rs` 装的 panic hook 只记位置与 backtrace 进日志。
+  ObjC 异常 Rust 接不住，穿过 `catch_unwind` 就是 abort，所以 mac 壳的 `objc2` 开着 `catch-all`：每次消息发送带 `@catch`，
+  异常先变成 panic 再被同一道边界拦下（2026-12-08 复盘：鼠标事件读 `keyCode` 抛异常，输入法连崩 11 次）。
+- **崩了要让用户知道**：输入法短时间连崩后，macOS（HIToolbox）会在当时开着的每个进程里记
+  「this Input Method will no longer be usable in the process」，那些应用里从此收不到按键，换新版、切输入源都清不掉，
+  只有重启应用或注销才恢复。壳自己查不到这个状态，所以 `app::crash_marker` 在致命信号里留一个标记文件，
+  下次启动记一条日志、在输入法菜单顶上提示一行。mac 壳的 ObjC 回调（含偏好设置、定时器、菜单）都过 `imk::catch_panic`，只有 `recognizedEvents:` 与 `isFlipped` 两个只返回常量的除外。
 - **回调重入**：`Host` 是主线程 `RefCell` 单例（`host::with`）。闭包里凡是碰应用那边的东西（`surrounding_text` 读上下文、
   `caret_rect` 取光标、`insert_text`）都要等应用回话，IMK 在等的时候会跑一轮 run loop，`deactivateServer:` 之类的回调就可能在
   借用期间进来（2026-09-07 真发生过：`refresh → request_prediction → surrounding_text` 期间收到 deactivate，`borrow_mut` panic，

@@ -25,13 +25,17 @@ define_class!(
         /// 鼠标点下去：不走菜单，开我们的下拉框。
         #[unsafe(method(mouseDown:))]
         fn mouse_down(&self, _event: &NSEvent) {
-            self.ivars().source.open();
+            crate::imk::catch_panic("mouseDown", || {
+                self.ivars().source.open();
+            });
         }
 
         /// 键盘（空格 / 回车）触发也一样。
         #[unsafe(method(performClick:))]
         fn perform_click(&self, _sender: Option<&AnyObject>) {
-            self.ivars().source.open();
+            crate::imk::catch_panic("performClick", || {
+                self.ivars().source.open();
+            });
         }
     }
 );

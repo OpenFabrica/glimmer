@@ -109,15 +109,25 @@ define_class!(
     impl UpdateTicker {
         #[unsafe(method(tick:))]
         fn tick(&self, _timer: Option<&AnyObject>) {
-            crate::host::with(|h| h.poll_update());
+            let done = crate::imk::catch_panic("tick", || {
+                crate::host::with(|h| h.poll_update());
+            });
+            if done.is_none() {
+                crate::imk::recover_from_panic(None);
+            }
         }
 
         #[unsafe(method(autoCheck:))]
         fn auto_check(&self, _timer: Option<&AnyObject>) {
-            crate::host::with(|h| {
-                h.update.monitor.clear_delayed();
-                h.auto_update_check();
+            let done = crate::imk::catch_panic("autoCheck", || {
+                crate::host::with(|h| {
+                    h.update.monitor.clear_delayed();
+                    h.auto_update_check();
+                });
             });
+            if done.is_none() {
+                crate::imk::recover_from_panic(None);
+            }
         }
     }
 

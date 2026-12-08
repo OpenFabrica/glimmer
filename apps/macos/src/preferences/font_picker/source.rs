@@ -36,7 +36,9 @@ define_class!(
     unsafe impl NSTableViewDataSource for FontListSource {
         #[unsafe(method(numberOfRowsInTableView:))]
         fn number_of_rows(&self, _table: &NSTableView) -> NSInteger {
-            self.ivars().visible.borrow().len() as NSInteger
+            crate::imk::catch_panic("numberOfRowsInTableView", || {
+                self.ivars().visible.borrow().len() as NSInteger
+            }).unwrap_or(0)
         }
     }
     unsafe impl NSTableViewDelegate for FontListSource {
@@ -47,29 +49,35 @@ define_class!(
             column: Option<&NSTableColumn>,
             row: NSInteger,
         ) -> Option<Retained<NSView>> {
-            self.cell_view(column, row)
+            crate::imk::catch_panic("tableView:viewForTableColumn:row", || {
+                self.cell_view(column, row)
+            }).flatten()
         }
 
         #[unsafe(method(tableViewSelectionDidChange:))]
         fn selection_changed(&self, _notification: &NSNotification) {
-            if self.ivars().syncing.get() {
-                return;
-            }
-            let Some(name) = self.selected_name() else {
-                return;
-            };
-            self.close();
-            self.show_current(&name);
-            crate::host::with(|h| h.change_setting(Setting::Font, SettingValue::Text(name)));
+            crate::imk::catch_panic("tableViewSelectionDidChange", || {
+                if self.ivars().syncing.get() {
+                    return;
+                }
+                let Some(name) = self.selected_name() else {
+                    return;
+                };
+                self.close();
+                self.show_current(&name);
+                crate::host::with(|h| h.change_setting(Setting::Font, SettingValue::Text(name)));
+            });
         }
     }
     impl FontListSource {
         /// 搜索框每敲一个字（输入法上屏也算）都来一次：按内容过滤。
         #[unsafe(method(filterChanged:))]
         fn filter_changed(&self, sender: &NSSearchField) {
-            let keep = self.selected_name();
-            self.apply_filter(&sender.stringValue().to_string());
-            self.select(keep.as_deref());
+            crate::imk::catch_panic("filterChanged", || {
+                let keep = self.selected_name();
+                self.apply_filter(&sender.stringValue().to_string());
+                self.select(keep.as_deref());
+            });
         }
     }
 );

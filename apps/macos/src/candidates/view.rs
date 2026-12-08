@@ -108,11 +108,13 @@ define_class!(
 
         #[unsafe(method(drawRect:))]
         fn draw_rect(&self, _dirty: NSRect) {
-            if let Some(bitmap) = &mut *self.ivars().bitmap.borrow_mut() {
-                bitmap.draw(self.is_dark(), self.backing_scale());
-            } else {
-                self.draw();
-            }
+            crate::imk::catch_panic("drawRect", || {
+                if let Some(bitmap) = &mut *self.ivars().bitmap.borrow_mut() {
+                    bitmap.draw(self.is_dark(), self.backing_scale());
+                } else {
+                    self.draw();
+                }
+            });
         }
     }
 );

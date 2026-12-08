@@ -3,7 +3,12 @@
 use super::*;
 
 /// 加载数据并建立单例。必须在主线程、在 IMKServer 建立之前调用。版本显示在菜单末行与「关于」页。
-pub fn init(mtm: MainThreadMarker, info: &BundleInfo) -> Result<(), HostError> {
+/// `crashed_last_run` 为真时菜单顶上多一行提示（见 [`InputMenu::new`]）。
+pub fn init(
+    mtm: MainThreadMarker,
+    info: &BundleInfo,
+    crashed_last_run: bool,
+) -> Result<(), HostError> {
     let version = info.version.as_str();
     let settings = Settings::load();
     let started = std::time::Instant::now();
@@ -132,7 +137,7 @@ pub fn init(mtm: MainThreadMarker, info: &BundleInfo) -> Result<(), HostError> {
     engine = attach_english_extras(engine);
     let window = CandidateWindow::new(mtm);
     let indicator = ModeIndicator::new(mtm);
-    let menu = InputMenu::new(mtm, version);
+    let menu = InputMenu::new(mtm, version, crashed_last_run);
     indicator.set_menu(&menu.ns_menu());
     let preferences = PreferencesWindow::new(mtm, &languages, version, &info.build);
     let monitor = PredictMonitor::new(mtm);

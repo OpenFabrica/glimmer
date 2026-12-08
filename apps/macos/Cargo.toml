@@ -7,7 +7,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-objc2.workspace = true
+objc2 = { workspace = true, features = ["catch-all"] }
 objc2-app-kit.workspace = true
 objc2-foundation.workspace = true
 objc2-input-method-kit.workspace = true
@@ -32,6 +32,7 @@ dotenvy.workspace = true
 toml_edit.workspace = true
 glimmer-speech.workspace = true
 dispatch2 = "0.3.1"
+libc.workspace = true
 
 [lints]
 workspace = true

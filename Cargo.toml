@@ -87,6 +87,7 @@ tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
 futures-util = { version = "0.3.34", features = ["sink"] }
 url = "2.5.8"
 cc = "=1.4.4"
+libc = "0.2"
 
 # macOS 平台层
 objc2 = "0.6.4"

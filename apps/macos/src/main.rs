@@ -55,6 +55,10 @@ fn main() {
         let backtrace = std::backtrace::Backtrace::force_capture();
         tracing::error!(%info, %backtrace, "panic");
     }));
+    let crashed_last_run = app::crash_marker::arm();
+    if crashed_last_run {
+        tracing::warn!("上一次是崩溃退出的：个别应用里用不了微明时，要重启那个应用");
+    }
     let info = app::BundleInfo::from_main_bundle();
     tracing::info!(connection = %info.connection_name, bundle = %info.identifier, "启动");
 
@@ -65,7 +69,7 @@ fn main() {
     tracing::info!(class = %controller_class.name().to_string_lossy(), "控制器类已注册");
 
     let mtm = MainThreadMarker::new().expect("输入法入口必须在主线程");
-    if let Err(error) = host::init(mtm, &info) {
+    if let Err(error) = host::init(mtm, &info, crashed_last_run) {
         tracing::error!(%error, "Engine 初始化失败");
         std::process::exit(1);
     }

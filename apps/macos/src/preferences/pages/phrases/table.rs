@@ -27,7 +27,9 @@ define_class!(
     unsafe impl NSTableViewDataSource for PhraseTableSource {
         #[unsafe(method(numberOfRowsInTableView:))]
         fn number_of_rows(&self, _table: &NSTableView) -> NSInteger {
-            self.ivars().rows.borrow().len() as NSInteger
+            crate::imk::catch_panic("numberOfRowsInTableView", || {
+                self.ivars().rows.borrow().len() as NSInteger
+            }).unwrap_or(0)
         }
     }
     unsafe impl NSTableViewDelegate for PhraseTableSource {
@@ -38,23 +40,29 @@ define_class!(
             column: Option<&NSTableColumn>,
             row: NSInteger,
         ) -> Option<Retained<NSView>> {
-            self.cell_view(column, row)
+            crate::imk::catch_panic("tableView:viewForTableColumn:row", || {
+                self.cell_view(column, row)
+            }).flatten()
         }
 
         #[unsafe(method(tableViewSelectionDidChange:))]
         fn selection_changed(&self, _notification: &NSNotification) {
-            let selected = self.ivars().table.borrow().as_ref()
-                .is_some_and(|t| t.selectedRow() >= 0);
-            self.ivars().edit.setEnabled(selected);
-            self.ivars().delete.setEnabled(selected);
+            crate::imk::catch_panic("tableViewSelectionDidChange", || {
+                let selected = self.ivars().table.borrow().as_ref()
+                    .is_some_and(|t| t.selectedRow() >= 0);
+                self.ivars().edit.setEnabled(selected);
+                self.ivars().delete.setEnabled(selected);
+            });
         }
     }
     impl PhraseTableSource {
         #[unsafe(method(togglePhrase:))]
         fn toggle_phrase(&self, sender: &NSButton) {
-            let Ok(index) = usize::try_from(sender.tag()) else { return; };
-            crate::host::with(|h| {
-                h.set_phrase_enabled(index, sender.state() == NSControlStateValueOn);
+            crate::imk::catch_panic("togglePhrase", || {
+                let Ok(index) = usize::try_from(sender.tag()) else { return; };
+                crate::host::with(|h| {
+                    h.set_phrase_enabled(index, sender.state() == NSControlStateValueOn);
+                });
             });
         }
     }

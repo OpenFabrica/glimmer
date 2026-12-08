@@ -21,6 +21,9 @@ pub use shift_tap::ShiftTap;
 /// 在 ObjC 运行时回调的边界拦住 panic。`define_class!` 生成的方法是系统直接调的，panic 穿过去整个进程就没了，
 /// 用户正在打的字也跟着没了。拦住后记一条错误日志（位置与 backtrace 由 `main.rs` 装的 panic hook 记），
 /// 返回 `None` 让调用方善后（见 [`recover_from_panic`]）。
+///
+/// ObjC 异常（`NSEvent` 断言、应用那一侧抛出的 `NSRangeException`）Rust 接不住，穿到这里就是 abort。
+/// 所以 `objc2` 开着 `catch-all`：每次消息发送都带 `@catch`，异常先变成 panic，再由这里拦下。
 pub fn catch_panic<R>(what: &'static str, f: impl FnOnce() -> R) -> Option<R> {
     match catch_unwind(AssertUnwindSafe(f)) {
         Ok(value) => Some(value),
@@ -67,4 +70,29 @@ fn panic_message(payload: &(dyn Any + Send)) -> &str {
         .copied()
         .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
         .unwrap_or("<非文字 payload>")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::catch_panic;
+    use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType};
+    use objc2_foundation::NSPoint;
+
+    #[test]
+    fn objc_exception_is_caught_at_the_callback_boundary() {
+        let mouse_down = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+            NSEventType::LeftMouseDown,
+            NSPoint::new(0.0, 0.0),
+            NSEventModifierFlags::empty(),
+            0.0,
+            0,
+            None,
+            0,
+            1,
+            1.0,
+        )
+        .expect("mouse event");
+        let key_code = catch_panic("test", || mouse_down.keyCode());
+        assert_eq!(key_code, None);
+    }
 }

@@ -17,9 +17,11 @@ define_class!(
     impl MenuTarget {
         #[unsafe(method(menuAction:))]
         fn menu_action(&self, sender: Option<&AnyObject>) {
-            if let Some(action) = super::action_from_sender(sender) {
-                host::with(|h| h.perform(action));
-            }
+            crate::imk::catch_panic("menuAction", || {
+                if let Some(action) = super::action_from_sender(sender) {
+                    host::with(|h| h.perform(action));
+                }
+            });
         }
     }
 

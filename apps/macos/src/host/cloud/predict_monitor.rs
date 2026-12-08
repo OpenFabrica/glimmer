@@ -74,7 +74,12 @@ define_class!(
     impl PredictTicker {
         #[unsafe(method(tick:))]
         fn tick(&self, _timer: Option<&AnyObject>) {
-            crate::host::with(|h| h.poll_prediction());
+            let done = crate::imk::catch_panic("tick", || {
+                crate::host::with(|h| h.poll_prediction());
+            });
+            if done.is_none() {
+                crate::imk::recover_from_panic(None);
+            }
         }
     }
 

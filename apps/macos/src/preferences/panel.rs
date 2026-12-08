@@ -19,10 +19,12 @@ define_class!(
     impl PreferencesPanel {
         #[unsafe(method(close))]
         fn close(&self) {
-            let mtm = MainThreadMarker::from(self);
-            NSApplication::sharedApplication(mtm)
-                .setActivationPolicy(NSApplicationActivationPolicy::Prohibited);
-            let _: () = unsafe { msg_send![super(self), close] };
+            crate::imk::catch_panic("close", || {
+                let mtm = MainThreadMarker::from(self);
+                NSApplication::sharedApplication(mtm)
+                    .setActivationPolicy(NSApplicationActivationPolicy::Prohibited);
+                let _: () = unsafe { msg_send![super(self), close] };
+            });
         }
     }
 

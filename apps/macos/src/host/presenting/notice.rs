@@ -47,7 +47,12 @@ define_class!(
     impl NoticeTicker {
         #[unsafe(method(tick:))]
         fn tick(&self, _timer: Option<&AnyObject>) {
-            crate::host::with(|h| h.clear_notice());
+            let done = crate::imk::catch_panic("tick", || {
+                crate::host::with(|h| h.clear_notice());
+            });
+            if done.is_none() {
+                crate::imk::recover_from_panic(None);
+            }
         }
     }
 

@@ -52,109 +52,119 @@ define_class!(
     impl KeyRecorder {
         #[unsafe(method(acceptsFirstResponder))]
         fn accepts_first_responder(&self) -> bool {
-            true
+            crate::imk::catch_panic("acceptsFirstResponder", || {
+                true
+            }).unwrap_or(false)
         }
 
         /// 点击：进入录制，成为第一响应者。不调父类，免得当成普通按钮点击发 action。
         #[unsafe(method(mouseDown:))]
         fn mouse_down(&self, _event: &NSEvent) {
-            if let Some(window) = self.window() {
-                window.makeFirstResponder(Some(self));
-            }
-            self.ivars().recording.set(true);
-            self.ivars().shift_tap.borrow_mut().reset();
-            let title = if self.ivars().allow_speech.get() {
-                "按新键 / 按 Delete 清除"
-            } else {
-                RECORDING_TITLE
-            };
-            self.setTitle(&NSString::from_str(title));
+            crate::imk::catch_panic("mouseDown", || {
+                if let Some(window) = self.window() {
+                    window.makeFirstResponder(Some(self));
+                }
+                self.ivars().recording.set(true);
+                self.ivars().shift_tap.borrow_mut().reset();
+                let title = if self.ivars().allow_speech.get() {
+                    "按新键 / 按 Delete 清除"
+                } else {
+                    RECORDING_TITLE
+                };
+                self.setTitle(&NSString::from_str(title));
+            });
         }
 
         #[unsafe(method(keyDown:))]
         fn key_down(&self, event: &NSEvent) {
-            self.ivars().shift_tap.borrow_mut().cancel();
-            if !self.ivars().recording.get() {
-                // SAFETY: 不在录制中就按普通按钮处理
-                let _: () = unsafe { msg_send![super(self), keyDown: event] };
-                return;
-            }
-            if event.keyCode() == ESCAPE_KEY {
-                self.cancel();
-                return;
-            }
-            if self.ivars().allow_speech.get() && matches!(event.keyCode(), 51 | 117) {
-                let key = glimmer_platform::SpeechKey::Disabled;
-                self.finish(key.key_string(), key.label());
-                return;
-            }
-            let flags = event.modifierFlags();
-            let modifiers = Modifiers {
-                option: flags.contains(NSEventModifierFlags::Option),
-                shift: flags.contains(NSEventModifierFlags::Shift),
-                control: flags.contains(NSEventModifierFlags::Control),
-                command: flags.contains(NSEventModifierFlags::Command),
-            };
-            // 没按修饰键的单键不算快捷键，继续等
-            if modifiers.is_empty() {
-                return;
-            }
-            let value = if self.ivars().modifiers_only {
-                Some((modifiers.key(), modifiers.label()))
-            } else {
-                event
-                    .charactersIgnoringModifiers()
-                    .and_then(|c| c.to_string().chars().next())
-                    .filter(|c| c.is_ascii_alphanumeric())
-                    .map(|c| {
-                        let combo = KeyCombo {
-                            modifiers,
-                            key: c.to_ascii_lowercase(),
-                        };
-                        (combo.key_string(), combo.label())
-                    })
-            };
-            let Some((key, label)) = value else {
-                return;
-            };
-            self.finish(key, label);
+            crate::imk::catch_panic("keyDown", || {
+                self.ivars().shift_tap.borrow_mut().cancel();
+                if !self.ivars().recording.get() {
+                    // SAFETY: 不在录制中就按普通按钮处理
+                    let _: () = unsafe { msg_send![super(self), keyDown: event] };
+                    return;
+                }
+                if event.keyCode() == ESCAPE_KEY {
+                    self.cancel();
+                    return;
+                }
+                if self.ivars().allow_speech.get() && matches!(event.keyCode(), 51 | 117) {
+                    let key = glimmer_platform::SpeechKey::Disabled;
+                    self.finish(key.key_string(), key.label());
+                    return;
+                }
+                let flags = event.modifierFlags();
+                let modifiers = Modifiers {
+                    option: flags.contains(NSEventModifierFlags::Option),
+                    shift: flags.contains(NSEventModifierFlags::Shift),
+                    control: flags.contains(NSEventModifierFlags::Control),
+                    command: flags.contains(NSEventModifierFlags::Command),
+                };
+                // 没按修饰键的单键不算快捷键，继续等
+                if modifiers.is_empty() {
+                    return;
+                }
+                let value = if self.ivars().modifiers_only {
+                    Some((modifiers.key(), modifiers.label()))
+                } else {
+                    event
+                        .charactersIgnoringModifiers()
+                        .and_then(|c| c.to_string().chars().next())
+                        .filter(|c| c.is_ascii_alphanumeric())
+                        .map(|c| {
+                            let combo = KeyCombo {
+                                modifiers,
+                                key: c.to_ascii_lowercase(),
+                            };
+                            (combo.key_string(), combo.label())
+                        })
+                };
+                let Some((key, label)) = value else {
+                    return;
+                };
+                self.finish(key, label);
+            });
         }
 
         #[unsafe(method(flagsChanged:))]
         fn flags_changed(&self, event: &NSEvent) {
-            if self.ivars().recording.get() && self.ivars().allow_speech.get() {
-                let flags = event.modifierFlags();
-                let normal = flags.intersection(NSEventModifierFlags::DeviceIndependentFlagsMask)
-                    .difference(NSEventModifierFlags::CapsLock | NSEventModifierFlags::NumericPad);
-                let key = match event.keyCode() {
-                    63 if normal == NSEventModifierFlags::Function => Some(glimmer_platform::SpeechKey::Function),
-                    61 if normal == NSEventModifierFlags::Option => Some(glimmer_platform::SpeechKey::RightOption),
-                    _ => None,
-                };
-                if let Some(key) = key {
-                    self.finish(key.key_string(), key.label());
-                    return;
+            crate::imk::catch_panic("flagsChanged", || {
+                if self.ivars().recording.get() && self.ivars().allow_speech.get() {
+                    let flags = event.modifierFlags();
+                    let normal = flags.intersection(NSEventModifierFlags::DeviceIndependentFlagsMask)
+                        .difference(NSEventModifierFlags::CapsLock | NSEventModifierFlags::NumericPad);
+                    let key = match event.keyCode() {
+                        63 if normal == NSEventModifierFlags::Function => Some(glimmer_platform::SpeechKey::Function),
+                        61 if normal == NSEventModifierFlags::Option => Some(glimmer_platform::SpeechKey::RightOption),
+                        _ => None,
+                    };
+                    if let Some(key) = key {
+                        self.finish(key.key_string(), key.label());
+                        return;
+                    }
                 }
-            }
-            if self.ivars().recording.get() && self.ivars().allow_shift.get() {
-                let tapped = self.ivars().shift_tap.borrow_mut().flags_changed(
-                    event.keyCode(), event.modifierFlags(), event.timestamp(),
-                );
-                if tapped {
-                    let value = glimmer_platform::ModeSwitch::Shift;
-                    self.finish(value.key_string(), value.label());
+                if self.ivars().recording.get() && self.ivars().allow_shift.get() {
+                    let tapped = self.ivars().shift_tap.borrow_mut().flags_changed(
+                        event.keyCode(), event.modifierFlags(), event.timestamp(),
+                    );
+                    if tapped {
+                        let value = glimmer_platform::ModeSwitch::Shift;
+                        self.finish(value.key_string(), value.label());
+                    }
                 }
-            }
+            });
         }
 
         /// 失焦：录制没完成就恢复原标题。
         #[unsafe(method(resignFirstResponder))]
         fn resign_first_responder(&self) -> bool {
-            if self.ivars().recording.get() {
-                self.cancel();
-            }
-            // SAFETY: 父类的缺省实现
-            unsafe { msg_send![super(self), resignFirstResponder] }
+            crate::imk::catch_panic("resignFirstResponder", || {
+                if self.ivars().recording.get() {
+                    self.cancel();
+                }
+                // SAFETY: 父类的缺省实现
+                unsafe { msg_send![super(self), resignFirstResponder] }
+            }).unwrap_or(false)
         }
     }
 

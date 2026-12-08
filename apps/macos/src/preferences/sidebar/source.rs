@@ -49,7 +49,10 @@ define_class!(
     unsafe impl NSTableViewDataSource for SidebarSource {
         #[unsafe(method(numberOfRowsInTableView:))]
         fn number_of_rows(&self, _table: &NSTableView) -> NSInteger {
-            self.ivars().entries.len() as NSInteger
+            crate::imk::catch_panic("numberOfRowsInTableView", || {
+                self.ivars().entries.len() as NSInteger
+            })
+            .unwrap_or(0)
         }
     }
 
@@ -61,24 +64,29 @@ define_class!(
             column: Option<&NSTableColumn>,
             row: NSInteger,
         ) -> Option<Retained<NSView>> {
-            self.cell_view(column, row)
+            crate::imk::catch_panic("tableView:viewForTableColumn:row", || {
+                self.cell_view(column, row)
+            })
+            .flatten()
         }
 
         #[unsafe(method(tableViewSelectionDidChange:))]
         fn selection_changed(&self, notification: &NSNotification) {
-            // 通知的 object 就是表格；不用另存表格的引用
-            let Some(table) = notification.object() else {
-                return;
-            };
-            let Ok(table) = table.downcast::<NSTableView>() else {
-                return;
-            };
-            let Ok(row) = usize::try_from(table.selectedRow()) else {
-                return;
-            };
-            if let Some(on_select) = self.ivars().on_select.borrow().as_ref() {
-                on_select(row);
-            }
+            crate::imk::catch_panic("tableViewSelectionDidChange", || {
+                // 通知的 object 就是表格；不用另存表格的引用
+                let Some(table) = notification.object() else {
+                    return;
+                };
+                let Ok(table) = table.downcast::<NSTableView>() else {
+                    return;
+                };
+                let Ok(row) = usize::try_from(table.selectedRow()) else {
+                    return;
+                };
+                if let Some(on_select) = self.ivars().on_select.borrow().as_ref() {
+                    on_select(row);
+                }
+            });
         }
     }
 );
