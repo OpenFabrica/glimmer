@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::time::Instant;
 
 use super::Query;
-use crate::candidate::{Candidate, CandidateList};
+use crate::candidate::{Candidate, CandidateKind, CandidateList};
 use crate::engine::{Engine, MAX_CANDIDATES, Timings, is_raw};
 use crate::parser::ParseError;
 
@@ -48,13 +48,25 @@ impl Engine {
         };
         // 同一个词两边都命中时按文本去重，靠前的那条留着
         let mut seen: HashSet<String> = HashSet::new();
-        let items: Vec<Candidate> = full
+        // 有五笔全码时按合并后的字词重新配表情，纯拼音结果保持原样。
+        let has_code = !full.is_empty();
+        if has_code {
+            query
+                .candidates
+                .items
+                .retain(|c| c.kind != CandidateKind::Emoji);
+        }
+        let mut items: Vec<Candidate> = full
             .into_iter()
             .chain(std::mem::take(&mut query.candidates.items))
             .chain(hints)
             .filter(|candidate| seen.insert(candidate.text.clone()))
             .take(MAX_CANDIDATES)
             .collect();
+        if has_code {
+            self.insert_wubi_emoji(&mut items);
+            items.truncate(MAX_CANDIDATES);
+        }
         query.candidates.items = items;
         query.timings.lookup += lookup;
         Ok(query)
@@ -73,7 +85,7 @@ impl Engine {
         let mut items = full;
         items.extend(hints);
         items.truncate(MAX_CANDIDATES);
-        self.insert_emoji(&mut items);
+        self.insert_wubi_emoji(&mut items);
         Query {
             segmentations: Vec::new(),
             candidates: CandidateList { items },

@@ -4,8 +4,7 @@ use serde::{Deserialize, Serialize};
 use super::scheme::{Scheme, scheme_label};
 use super::{CandidateRenderer, ColorScheme, LayoutMode, LogLevel, PreeditMode, ThemeMode};
 
-/// 每页最多几个候选：数字键只有 1–9。
-pub const MAX_PAGE_SIZE: usize = 9;
+pub use glimmer_core::candidate::MAX_PAGE_SIZE;
 
 /// 翻页键对的可选值，第一项是缺省：第一个键向前、第二个向后。
 /// 缺省不用 `,` `.`：组句中敲逗号句号应该把首选上屏再补一个全角标点（`nihao,zaima` 一气打完），

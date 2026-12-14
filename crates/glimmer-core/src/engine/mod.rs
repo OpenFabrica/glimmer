@@ -73,8 +73,7 @@ use crate::history::InputHistory;
 use crate::parser::{self, ParseError, Segmentation};
 use crate::punctuation::Punctuation;
 use crate::sentence::{
-    self, Conversion, Interpolation, LanguageModel, NoLanguageModel, Personal, ReadingShare,
-    SentenceScorer,
+    self, Conversion, Interpolation, LanguageModel, NoLanguageModel, ReadingShare, SentenceScorer,
 };
 use crate::shortcut;
 use crate::shuangpin::Scheme;
@@ -314,6 +313,9 @@ pub struct Engine {
     /// 五笔方案，`None` 为不用形码。开着时缓冲区里是编码键（见 [`crate::wubi`]）。
     wubi: Option<crate::wubi::Scheme>,
 
+    /// 启用五笔时从基础词库汇总，按字合并读音，不受领域词库影响。
+    wubi_char_counts: HashMap<char, u64>,
+
     /// 拼音侧（全拼 / 双拼 / 注音）参不参与查询，缺省参与。
     ///
     /// 与 `wubi` 组合出三种情形：只有拼音（形码关）、只有形码（拼音关，`[general] scheme = "none"`）、
@@ -503,6 +505,7 @@ impl Engine {
             zhuyin: false,
             emoji: None,
             wubi: None,
+            wubi_char_counts: HashMap::new(),
             phonetic: true,
             pending_auto_commit: None,
             deferred_key: None,

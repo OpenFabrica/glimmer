@@ -23,6 +23,9 @@ pub use part_of_speech::{PartOfSpeech, UnknownPartOfSpeech};
 pub use sense::Sense;
 pub use translation::Translation;
 
+/// 每页最多几个候选：数字键只有 1–9。
+pub const MAX_PAGE_SIZE: usize = 9;
+
 /// 一个可上屏的候选。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Candidate {

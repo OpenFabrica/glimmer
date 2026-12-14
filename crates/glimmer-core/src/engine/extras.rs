@@ -7,7 +7,7 @@ use super::{
     EMOJI_MIN_INDEX, EMOJI_PER_WORD, EMOJI_SCAN, EMOJI_TOTAL, ENGLISH_COMPLETIONS, Engine,
     MIN_COMPLETION_LETTERS,
 };
-use crate::candidate::{Candidate, CandidateKind};
+use crate::candidate::{Candidate, CandidateKind, MAX_PAGE_SIZE};
 use crate::shortcut;
 
 impl Engine {
@@ -148,6 +148,15 @@ impl Engine {
     /// 词后面紧挨着的英文词候选（中文优先时 `key` → 可以、key）不被 emoji 挤开，emoji 排在它之后。
     /// 用户关了 emoji 候选（`emoji_candidates`）时什么都不插。
     pub(super) fn insert_emoji(&self, items: &mut Vec<Candidate>) {
+        self.place_emoji(items, EMOJI_MIN_INDEX, EMOJI_PER_WORD);
+    }
+
+    /// 五笔保留前四个文字位置，同一个字词首屏只配一个表情。
+    pub(super) fn insert_wubi_emoji(&self, items: &mut Vec<Candidate>) {
+        self.place_emoji(items, 4, 1);
+    }
+
+    fn place_emoji(&self, items: &mut Vec<Candidate>, min_index: usize, per_word: usize) {
         if !self.emoji_candidates {
             return;
         }
@@ -155,6 +164,7 @@ impl Engine {
         // 先在原列表上定好每个 emoji 跟在哪里（插入下标），扫完再统一插：插的位置要往后挪到前几位之外，
         // 边扫边插会让后挪的 emoji 夹进还没扫到的词中间
         let mut planned: Vec<(usize, Candidate)> = Vec::new();
+        let mut deferred = Vec::new();
         let mut index = 0;
         let mut scanned = 0;
         while index < items.len() && scanned < EMOJI_SCAN && planned.len() < EMOJI_TOTAL {
@@ -187,38 +197,48 @@ impl Engine {
                     index += 1;
                 }
             }
-            for emoji in emojis.iter().take(EMOJI_PER_WORD) {
+            for (i, emoji) in emojis.iter().take(EMOJI_PER_WORD).enumerate() {
                 if planned.len() >= EMOJI_TOTAL {
                     break;
                 }
-                planned.push((
-                    index,
-                    Candidate {
-                        text: emoji.clone(),
-                        kind: CandidateKind::Emoji,
-                        syllables: syllables.clone(),
-                        reading: Some(word.clone()),
-                        translation: None,
-                    },
-                ));
+                let candidate = Candidate {
+                    text: emoji.clone(),
+                    kind: CandidateKind::Emoji,
+                    syllables: syllables.clone(),
+                    reading: Some(word.clone()),
+                    translation: None,
+                };
+                if i < per_word {
+                    planned.push((index, candidate));
+                } else {
+                    deferred.push(candidate);
+                }
             }
         }
+        // 五笔同词的其余表情留到数字键 1–9 之后，候选不够一页时不补空位。
+        let remaining = EMOJI_TOTAL - planned.len();
         // 插入下标都按插之前的列表算好再从后往前插：前面的下标不受影响；同一个位置上先插的会被后插的推到后面，
         // 所以倒着插顺序不乱。挪位只会往后、且不越过后面的计划位置，先后关系不变
         let slots: Vec<usize> = planned
             .iter()
-            .map(|(index, _)| emoji_slot(items, *index))
+            .map(|(index, _)| emoji_slot(items, *index, min_index))
             .collect();
         for (slot, (_, emoji)) in slots.into_iter().zip(planned).rev() {
             items.insert(slot, emoji);
         }
+        if items.len() >= MAX_PAGE_SIZE && !deferred.is_empty() {
+            items.splice(
+                MAX_PAGE_SIZE..MAX_PAGE_SIZE,
+                deferred.into_iter().take(remaining),
+            );
+        }
     }
 }
 
-/// emoji 的插入下标：`index` 是紧跟对应词的位置，最早挪到 [`EMOJI_MIN_INDEX`]（前三位留给字词）；
+/// emoji 的插入下标：`index` 是紧跟对应词的位置，最早挪到 `min_index`；
 /// 落在一串快捷写法或英文词中间时挪到这一串之后（`sj` 的三种时间写法、英文词与它的补全不被拆开）。列表不够长时排在末尾。
-fn emoji_slot(items: &[Candidate], index: usize) -> usize {
-    let mut slot = index.max(EMOJI_MIN_INDEX).min(items.len());
+fn emoji_slot(items: &[Candidate], index: usize, min_index: usize) -> usize {
+    let mut slot = index.max(min_index).min(items.len());
     while slot > 0
         && slot < items.len()
         && items[slot].kind == items[slot - 1].kind

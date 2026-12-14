@@ -4,6 +4,7 @@ mod auto_commit;
 mod commit;
 mod mixed;
 mod query;
+mod ranking;
 mod sentence_mode;
 
 use super::*;

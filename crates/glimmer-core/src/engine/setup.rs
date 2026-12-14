@@ -1,7 +1,20 @@
 //! 注入与开关：词库、模糊音、双拼、翻译 / 学习 / 联想等 trait 实现的挂接，以及相应的只读访问。
 
-use super::*;
+use super::{
+    Engine, GlossFiller, InputLogger, Learner, ModeKeys, NEURAL_MARGIN, NEURAL_WEIGHT, Predictor,
+    PunctuationMode, RESCORE_CONTEXT_CHARS, Translator, UsageMeter, UsageSummary,
+    VocabularyTracker, query,
+};
+use crate::candidate::{Candidate, Language};
+use crate::correction::TypoCosts;
+use crate::emoji::EmojiTable;
 use crate::engine::decoded::EngineDecoded;
+use crate::english;
+use crate::fuzzy::FuzzyRules;
+use crate::history::InputHistory;
+use crate::sentence::{Interpolation, LanguageModel, Personal, ReadingShare, SentenceScorer};
+use crate::shuangpin::Scheme;
+use glimmer_dictionary::{Dictionary, Misspellings, WordList};
 
 impl Engine {
     /// 设置中文模式的标点转换。
@@ -32,6 +45,15 @@ impl Engine {
     /// 设五笔方案，`None` 回到不用形码。缓冲区里的键换了含义：纠错缓存、格子缓存、待自动上屏的候选一并清掉。
     /// 与拼音侧（[`Self::set_phonetic`]）是两条独立的轴，两边都开就是混输。
     pub fn set_wubi(&mut self, scheme: Option<crate::wubi::Scheme>) {
+        // 基础词库在引擎生命周期内不变，切换码表和回放时复用。
+        if scheme.is_some() && self.wubi_char_counts.is_empty() {
+            for entry in self.dictionary.entries() {
+                let mut chars = entry.text.chars();
+                if let (Some(ch), None) = (chars.next(), chars.next()) {
+                    *self.wubi_char_counts.entry(ch).or_default() += u64::from(entry.frequency);
+                }
+            }
+        }
         self.wubi = scheme;
         self.pending_auto_commit = None;
         self.deferred_key = None;

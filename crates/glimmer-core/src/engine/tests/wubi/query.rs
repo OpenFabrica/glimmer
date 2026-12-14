@@ -89,6 +89,10 @@ fn choices_reorder_full_code_hits_beyond_the_fixed_length() {
     engine
         .learner_mut()
         .record_choice("gggg", "五", ChoicePosition::SentenceStart);
+    assert_eq!(wubi_texts(&mut engine, "gggg")[0], "王");
+    engine
+        .learner_mut()
+        .record_choice("gggg", "五", ChoicePosition::SentenceStart);
     assert_eq!(wubi_texts(&mut engine, "gggg")[0], "五");
 }
 

@@ -5,6 +5,7 @@ mod auto_commit;
 mod sentence;
 
 use std::cmp::Reverse;
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use glimmer_dictionary::{Match, SyllablePattern};
@@ -17,6 +18,10 @@ use crate::ranking;
 use crate::sentence::fallback_log_prob;
 use crate::wubi::{REVERSE_LOOKUP_KEY, is_reverse_lookup};
 
+/// 个人词的固定词频仅 100，码表可达数亿。重复选择后最多落后 32 倍，
+/// 按同码和全局两份记录累计，连续选 6 次足以超过没有学习记录的首选。
+const LEARNED_GAP: f64 = 5.0 * std::f64::consts::LN_2;
+
 /// 一条待排序的码表命中。
 struct WubiHit<'a> {
     /// 码表命中。
@@ -25,10 +30,7 @@ struct WubiHit<'a> {
     /// 编码与作用域整个相同（全码命中），否则是前缀命中（逐键提示）。
     full: bool,
 
-    /// 同一编码下用户选过这个词几次（简码固定序时为 0）。
-    choice: u32,
-
-    /// 词频归一化的 log 概率加用户选择次数的加分。
+    /// 码表对数概率、通用字频与个人习惯的综合分。
     score: f64,
 
     /// 在码表返回顺序里的序号（查询时 `enumerate` 记下），平手时按它定序。
@@ -36,23 +38,39 @@ struct WubiHit<'a> {
 }
 
 impl WubiHit<'_> {
-    /// 排序键，越小越靠前：全码在前；前缀命中短码在前（fcitx `SortByCodeLength`）；再按同编码下的选择次数、得分、码表顺序。
-    ///
-    /// 最后一项用码表顺序而不是文本序：98 码表的词频是上游逐行减 1 的名次（`王 1098435`、`五一 1098434`），
-    /// 归一化后的 log 概率差在千分位以下，`(score * 1000).round()` 取整后完全打平，
-    /// 按文本序排会把「五一」顶到「王」前面。词库 `assemble` 已经把同键条目按词频降序、平手保 TSV 原序排好，
-    /// 所以码表顺序就是想要的词频顺序。
-    ///
-    /// 选择次数在这里仍是硬规则（拼音侧已改成 `ranking::choice_bonus` 那样的软加分）：五笔候选只按码表静态词频排，
-    /// 没有上下文得分这一项，选择记录要压的只是词频，不存在「上下文明明说该出别的词、却被一次选择锁死」的情形。
-    fn key(&self) -> (Reverse<bool>, usize, Reverse<u32>, Reverse<i64>, usize) {
+    /// 全码在前，提示短码在前。得分取整后平手保留码表顺序，避免按文本序打乱名次。
+    fn key(&self) -> (Reverse<bool>, usize, Reverse<i64>, usize) {
         (
             Reverse(self.full),
             self.hit.pinyin.len(),
-            Reverse(self.choice),
             Reverse((self.score * 1000.0).round() as i64),
             self.index,
         )
+    }
+}
+
+/// 98 等码表用逐行减一的名次作词频。仅校准开头连续、权重差不超过千分之一的同码单字，
+/// 遇到词组或缺字频就停，避免把单字提到词组前。基础字频相差百倍最多加 ln(10)。
+fn refine_char_order(hits: &mut [WubiHit<'_>], counts: &HashMap<char, u64>) {
+    let Some(first) = hits.first() else { return };
+    let top = u64::from(first.hit.frequency);
+    let frequency = |item: &WubiHit<'_>| {
+        let mut chars = item.hit.text.chars();
+        let ch = chars.next()?;
+        if !item.full
+            || chars.next().is_some()
+            || u64::from(item.hit.frequency).abs_diff(top) * 1000 > top
+        {
+            return None;
+        }
+        counts.get(&ch).copied().filter(|n| *n > 0)
+    };
+    let Some(min) = hits.iter().map_while(frequency).min() else {
+        return;
+    };
+    for item in hits {
+        let Some(count) = frequency(item) else { break };
+        item.score += 0.5 * (count as f64 / min as f64).min(100.0).ln();
     }
 }
 
@@ -78,7 +96,7 @@ impl Engine {
         let start = Instant::now();
         // 整句开着：超过四码（或空码）时首选换成整句，拼音行按整句的切法用 `'` 分开
         let typed_display = self.insert_wubi_sentence(keys, &mut items);
-        self.insert_emoji(&mut items);
+        self.insert_wubi_emoji(&mut items);
         Ok(Query {
             segmentations: Vec::new(),
             candidates: CandidateList { items },
@@ -142,7 +160,7 @@ impl Engine {
     }
 
     /// 码表（含用户词）里以 `keys` 为前缀的全部编码，排好序、按文本去重、最多 [`MAX_CANDIDATES`] 条：
-    /// 全码命中在前，按词频 + 用户权重（同编码下选过的优先）；作用域不超过 `fixed_order_length` 码时只按码表静态词频
+    /// 全码命中在前，按码表、通用字频和重复选择加权；作用域不超过 `fixed_order_length` 码时只按码表静态词频
     /// （简码位置固定）；前缀命中短码在前，`hint` 开着时右侧注完整编码。
     pub(in crate::engine) fn wubi_candidates(&self, keys: &str) -> Vec<Candidate> {
         let Some(scheme) = &self.wubi else {
@@ -165,26 +183,41 @@ impl Engine {
             .enumerate()
             .map(|(index, hit)| {
                 let full = hit.pinyin == keys;
-                let choice = if full && !fixed {
-                    self.learner.choice_weight(keys, hit.text, position)
-                } else {
-                    0
-                };
-                let weight = if fixed && full {
-                    0
-                } else {
-                    self.learner.weight(hit.text)
-                };
+                let mut score = fallback_log_prob(hit.frequency, log_total);
+                if !full {
+                    score += ranking::weight_bonus(self.learner.weight(hit.text));
+                }
                 WubiHit {
                     hit,
                     full,
-                    choice,
-                    score: fallback_log_prob(hit.frequency, log_total)
-                        + ranking::weight_bonus(weight),
+                    score,
                     index,
                 }
             })
             .collect();
+        if !fixed {
+            if keys.len() >= 3 {
+                refine_char_order(&mut hits, &self.wubi_char_counts);
+            }
+            let best = hits
+                .iter()
+                .filter(|item| item.full)
+                .map(|item| item.score)
+                .fold(f64::NEG_INFINITY, f64::max);
+            for item in hits.iter_mut().filter(|item| item.full) {
+                // 上屏同时写两份记录，两个计数分别从第二次开始加分。
+                let text = item.hit.text;
+                let choice = self
+                    .learner
+                    .choice_weight(keys, text, position)
+                    .saturating_sub(1);
+                if choice > 0 {
+                    item.score = item.score.max(best - LEARNED_GAP)
+                        + ranking::choice_bonus(choice, ranking::CHOICE_BONUS, ranking::CHOICE_CAP);
+                }
+                item.score += ranking::weight_bonus(self.learner.weight(text).saturating_sub(1));
+            }
+        }
         // 一键前缀能命中上万条：先按键选出够排的量再排，与拼音路径的预选同理（多留一倍给去重）
         let preselect = MAX_CANDIDATES.saturating_mul(2);
         if hits.len() > preselect.saturating_mul(2) {
