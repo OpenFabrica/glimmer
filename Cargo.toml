@@ -51,7 +51,7 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 tracing-appender = "0.2.5"
 dotenvy = "0.15.7"
 clap = { version = "4.6.6", features = ["derive", "env"] }
-serde_json = "1.0.151"
+serde_json = "1.0.157"
 toml = "1.1.5"
 toml_edit = "0.25"
 # 快捷候选的日期 / 时间（本地时区）
@@ -66,8 +66,8 @@ memmap2 = "0.9"
 zerocopy = { version = "0.8", features = ["derive"] }
 
 # 本地神经语言模型推理（字级 Transformer，权重 safetensors）
-candle-core = "0.11.0"
-candle-nn = "0.11.0"
+candle-core = "0.11.1"
+candle-nn = "0.11.1"
 
 # 云联想：OpenAI 兼容接口客户端与它需要的异步运行时
 async-openai = { version = "0.42.0", default-features = false, features = ["chat-completion", "native-tls"] }
@@ -85,7 +85,7 @@ cosmic-text = { version = "0.19.0", default-features = false, features = ["std",
 # 流式语音识别
 tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
 futures-util = { version = "0.3.34", features = ["sink"] }
-url = "2.5.8"
+url = "2.5.9"
 cc = "=1.4.4"
 libc = "0.2"
 
